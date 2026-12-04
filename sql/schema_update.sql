@@ -93,6 +93,9 @@ EXECUTE FUNCTION trg_subtitles_auto_slug();
 
 
 -- 6. Fast homepage search/filter RPC.
+-- Keep this section independently runnable when applying only the RPC migration.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- Remove the previous 6-argument overload so PostgREST has one unambiguous
 -- function signature for homepage search.
 DROP FUNCTION IF EXISTS public.search_homepage_subtitles(TEXT, TEXT, TEXT, TEXT, NUMERIC, INTEGER);
@@ -119,6 +122,7 @@ AS $$
     SELECT
       s.id,
       s.created_at,
+      s.updated_at,
       s.title,
       s.image_url,
       s.genre,
@@ -127,6 +131,9 @@ AS $$
       s.year,
       s.season,
       s.episode,
+      s.download_count,
+      s.metatags,
+      s.has_telegram,
       CASE
         WHEN (
           s.season IS NOT NULL
@@ -198,6 +205,11 @@ AS $$
         OR title ILIKE '%' || TRIM(p_query) || '%'
         OR title % TRIM(p_query)
         OR TRIM(p_query) <% title
+        OR COALESCE(description, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR COALESCE(metatags, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR COALESCE(genre, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR COALESCE(year::TEXT, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR show_key ILIKE '%' || TRIM(p_query) || '%'
       )
       AND (
         NULLIF(TRIM(p_genre), '') IS NULL
@@ -276,6 +288,7 @@ AS $$
   SELECT jsonb_build_object(
     'id', id,
     'created_at', created_at,
+    'updated_at', updated_at,
     'title', title,
     'image_url', image_url,
     'genre', genre,
@@ -283,11 +296,25 @@ AS $$
     'rating', rating,
     'year', year,
     'season', season,
-    'episode', episode
+    'episode', episode,
+    'download_count', download_count,
+    'metatags', metatags,
+    'has_telegram', has_telegram
   )
   FROM selected_rows
   ORDER BY search_score DESC, created_at DESC;
 $$;
 
+-- The public browser may read catalogue metadata, but not bulk download-link payloads.
+-- Download URLs are fetched by /api/download-link only after the existing ad/session flow.
+REVOKE SELECT ON TABLE public.subtitles FROM anon;
+GRANT SELECT (
+  id, created_at, updated_at, title, image_url, genre, description, rating,
+  year, season, episode, download_count, metatags, has_telegram
+) ON TABLE public.subtitles TO anon;
+
 GRANT EXECUTE ON FUNCTION public.search_homepage_subtitles(TEXT, TEXT, TEXT, TEXT, NUMERIC, INTEGER, INTEGER)
   TO anon, authenticated;
+
+
+NOTIFY pgrst, 'reload schema';

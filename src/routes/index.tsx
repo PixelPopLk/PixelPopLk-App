@@ -23,8 +23,8 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 
-import { supabase, SUBTITLES_TABLE, SAFE_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
-import { searchFuzzy } from "@/lib/fuzzySearch";
+import { supabase, type Subtitle } from "@/integrations/supabase/client";
+import { searchFuzzy, transliterateSinhalaToEng } from "@/lib/fuzzySearch";
 import {
   buildGridItems,
   itemDate,
@@ -47,37 +47,66 @@ const homeSearchSchema = z.object({
   rating: z.string().optional().catch(undefined),
 });
 
-// Homepage does not need the entire catalog on first load.
-// Keep this bounded and fetch only fields actually used by the homepage.
+// Keep the homepage response bounded by catalogue items, not raw episode rows.
+// The database RPC selects the latest movies and unique series, then returns every
+// episode only for the selected series so buildGridItems() can build complete cards.
+const HOMEPAGE_MOVIE_LIMIT = 48;
+const HOMEPAGE_SERIES_LIMIT = 24;
 
 async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>): Promise<Subtitle[]> {
-  // Load every catalogue row in stable pages. The old RPC returned only a small
-  // latest-items sample (24 series / 48 movies), hiding older catalogue entries.
-  // Pagination also avoids Supabase's default 1,000-row response cap.
-  const pageSize = 1000;
-  const allRows: Subtitle[] = [];
+  const queryText = search.q?.trim() || null;
+  const year = search.year && (/^\d{4}$/.test(search.year) || search.year === "Older")
+    ? search.year
+    : null;
+  const rating = search.rating && /^\d+(?:\.\d+)?\+$/.test(search.rating)
+    ? Number.parseFloat(search.rating)
+    : null;
+  const genericTokens = (queryText ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const isGenericQuery = genericTokens.length > 0 && genericTokens.every((token) =>
+    ["sub", "subs", "subtitle", "subtitles", "sinhala", "film", "movie"].includes(token)
+  );
 
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabase
-      .from(SUBTITLES_TABLE)
-      .select(SAFE_SUBTITLE_COLUMNS)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-    const page = (data ?? []) as Subtitle[];
-    allRows.push(...page);
-    if (page.length < pageSize) break;
+  const queryCandidates = isGenericQuery || !queryText ? [null] : [queryText];
+  if (queryText && /[\u0D80-\u0DFF]/.test(queryText)) {
+    const transliterated = transliterateSinhalaToEng(queryText).trim();
+    if (transliterated && transliterated.toLowerCase() !== queryText.toLowerCase()) {
+      queryCandidates.push(transliterated);
+    }
   }
 
-  return allRows;
+  for (const candidate of queryCandidates) {
+    const { data, error } = await supabase.rpc("search_homepage_subtitles", {
+      p_query: candidate,
+      p_type: search.type ?? "all",
+      p_genre: search.genre?.trim() || null,
+      p_year: year,
+      p_rating: rating,
+      p_movie_limit: HOMEPAGE_MOVIE_LIMIT,
+      p_series_limit: HOMEPAGE_SERIES_LIMIT,
+    });
+
+    if (error) {
+      // Do not silently fall back to downloading the full catalogue: that would
+      // undo the Egress protection this loader is intended to provide.
+      throw new Error(`Homepage catalogue query failed: ${error.message}`);
+    }
+
+    const rows = (data ?? []) as Subtitle[];
+    if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
+      return rows;
+    }
+  }
+
+  return [];
 }
 
 export const Route = createFileRoute("/")({
   validateSearch: (search) => homeSearchSchema.parse(search),
+  // Search/filter state is handled by the bounded database RPC, not by
+  // downloading the entire catalogue for every URL change.
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => fetchHomepageSubtitles(deps),
+  staleTime: 5 * 60 * 1000,
   head: ({ match }) => {
     const search = match.search;
     const hasFilterParams = Boolean(

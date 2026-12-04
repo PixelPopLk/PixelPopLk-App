@@ -41,6 +41,8 @@ async function fetchLatestTVSeries(): Promise<Subtitle[]> {
 
 export const Route = createFileRoute("/tv-series")({
   loader: async () => fetchLatestTVSeries(),
+  // Reuse this catalogue response during client-side navigation for five minutes.
+  staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
       { title: "Sinhala Subtitles for TV Series | Download All Episodes | PixelPopLK" },
