@@ -23,8 +23,8 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 
-import { supabase, SUBTITLES_TABLE, SAFE_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
-import { searchFuzzy } from "@/lib/fuzzySearch";
+import { supabase, type Subtitle } from "@/integrations/supabase/client";
+import { searchFuzzy, transliterateSinhalaToEng } from "@/lib/fuzzySearch";
 import {
   buildGridItems,
   itemDate,
@@ -66,23 +66,38 @@ async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>):
     ["sub", "subs", "subtitle", "subtitles", "sinhala", "film", "movie"].includes(token)
   );
 
-  const { data, error } = await supabase.rpc("search_homepage_subtitles", {
-    p_query: isGenericQuery ? null : queryText,
-    p_type: search.type ?? "all",
-    p_genre: search.genre?.trim() || null,
-    p_year: year,
-    p_rating: rating,
-    p_movie_limit: HOMEPAGE_MOVIE_LIMIT,
-    p_series_limit: HOMEPAGE_SERIES_LIMIT,
-  });
-
-  if (error) {
-    // Do not silently fall back to downloading the full catalogue: that would
-    // undo the Egress protection this loader is intended to provide.
-    throw new Error(`Homepage catalogue query failed: ${error.message}`);
+  const queryCandidates = isGenericQuery || !queryText ? [null] : [queryText];
+  if (queryText && /[\\u0D80-\\u0DFF]/.test(queryText)) {
+    const transliterated = transliterateSinhalaToEng(queryText).trim();
+    if (transliterated && transliterated.toLowerCase() !== queryText.toLowerCase()) {
+      queryCandidates.push(transliterated);
+    }
   }
 
-  return (data ?? []) as Subtitle[];
+  for (const candidate of queryCandidates) {
+    const { data, error } = await supabase.rpc("search_homepage_subtitles", {
+      p_query: candidate,
+      p_type: search.type ?? "all",
+      p_genre: search.genre?.trim() || null,
+      p_year: year,
+      p_rating: rating,
+      p_movie_limit: HOMEPAGE_MOVIE_LIMIT,
+      p_series_limit: HOMEPAGE_SERIES_LIMIT,
+    });
+
+    if (error) {
+      // Do not silently fall back to downloading the full catalogue: that would
+      // undo the Egress protection this loader is intended to provide.
+      throw new Error(`Homepage catalogue query failed: ${error.message}`);
+    }
+
+    const rows = (data ?? []) as Subtitle[];
+    if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
+      return rows;
+    }
+  }
+
+  return [];
 }
 
 export const Route = createFileRoute("/")({
