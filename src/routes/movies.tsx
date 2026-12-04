@@ -41,6 +41,8 @@ async function fetchLatestMovies(): Promise<Subtitle[]> {
 
 export const Route = createFileRoute("/movies")({
   loader: async () => fetchLatestMovies(),
+  // Reuse this catalogue response during client-side navigation for five minutes.
+  staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
       { title: "Sinhala Subtitles for Movies | Free Download | PixelPopLK" },
