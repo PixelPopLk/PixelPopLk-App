@@ -55,19 +55,19 @@ const HOMEPAGE_SERIES_LIMIT = 24;
 
 async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>): Promise<Subtitle[]> {
   const queryText = search.q?.trim() || null;
-  const year = search.year && (/^\\d{4}$/.test(search.year) || search.year === "Older")
+  const year = search.year && (/^\d{4}$/.test(search.year) || search.year === "Older")
     ? search.year
     : null;
-  const rating = search.rating && /^\\d+(?:\\.\\d+)?\\+$/.test(search.rating)
+  const rating = search.rating && /^\d+(?:\\.\d+)?\\+$/.test(search.rating)
     ? Number.parseFloat(search.rating)
     : null;
-  const genericTokens = (queryText ?? "").toLowerCase().split(/\\s+/).filter(Boolean);
+  const genericTokens = (queryText ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   const isGenericQuery = genericTokens.length > 0 && genericTokens.every((token) =>
     ["sub", "subs", "subtitle", "subtitles", "sinhala", "film", "movie"].includes(token)
   );
 
   const queryCandidates = isGenericQuery || !queryText ? [null] : [queryText];
-  if (queryText && /[\\u0D80-\\u0DFF]/.test(queryText)) {
+  if (queryText && /[\u0D80-\u0DFF]/.test(queryText)) {
     const transliterated = transliterateSinhalaToEng(queryText).trim();
     if (transliterated && transliterated.toLowerCase() !== queryText.toLowerCase()) {
       queryCandidates.push(transliterated);
