@@ -76,8 +76,11 @@ async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>):
 
 export const Route = createFileRoute("/")({
   validateSearch: (search) => homeSearchSchema.parse(search),
-  loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => fetchHomepageSubtitles(deps),
+  // Search and filter state is applied locally to the already-loaded catalogue.
+  // Excluding it from loader dependencies prevents a full Supabase download on
+  // every debounced search keystroke or filter change.
+  loader: async () => fetchHomepageSubtitles({}),
+  staleTime: 5 * 60 * 1000,
   head: ({ match }) => {
     const search = match.search;
     const hasFilterParams = Boolean(
