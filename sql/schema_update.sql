@@ -93,6 +93,9 @@ EXECUTE FUNCTION trg_subtitles_auto_slug();
 
 
 -- 6. Fast homepage search/filter RPC.
+-- Keep this section independently runnable when applying only the RPC migration.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- Remove the previous 6-argument overload so PostgREST has one unambiguous
 -- function signature for homepage search.
 DROP FUNCTION IF EXISTS public.search_homepage_subtitles(TEXT, TEXT, TEXT, TEXT, NUMERIC, INTEGER);
@@ -129,8 +132,6 @@ AS $$
       s.season,
       s.episode,
       s.download_count,
-      s.direct_downloads,
-      s.telegram_downloads,
       s.metatags,
       s.has_telegram,
       CASE
@@ -297,8 +298,6 @@ AS $$
     'season', season,
     'episode', episode,
     'download_count', download_count,
-    'direct_downloads', direct_downloads,
-    'telegram_downloads', telegram_downloads,
     'metatags', metatags,
     'has_telegram', has_telegram
   )
@@ -306,5 +305,16 @@ AS $$
   ORDER BY search_score DESC, created_at DESC;
 $$;
 
+-- The public browser may read catalogue metadata, but not bulk download-link payloads.
+-- Download URLs are fetched by /api/download-link only after the existing ad/session flow.
+REVOKE SELECT ON TABLE public.subtitles FROM anon;
+GRANT SELECT (
+  id, created_at, updated_at, title, image_url, genre, description, rating,
+  year, season, episode, download_count, metatags, has_telegram
+) ON TABLE public.subtitles TO anon;
+
 GRANT EXECUTE ON FUNCTION public.search_homepage_subtitles(TEXT, TEXT, TEXT, TEXT, NUMERIC, INTEGER, INTEGER)
   TO anon, authenticated;
+
+
+NOTIFY pgrst, 'reload schema';
