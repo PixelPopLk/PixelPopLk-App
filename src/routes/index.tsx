@@ -58,7 +58,7 @@ async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>):
   const year = search.year && (/^\d{4}$/.test(search.year) || search.year === "Older")
     ? search.year
     : null;
-  const rating = search.rating && /^\d+(?:\\.\d+)?\\+$/.test(search.rating)
+  const rating = search.rating && /^\d+(?:\.\d+)?\+$/.test(search.rating)
     ? Number.parseFloat(search.rating)
     : null;
   const genericTokens = (queryText ?? "").toLowerCase().split(/\s+/).filter(Boolean);
