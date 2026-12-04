@@ -119,6 +119,7 @@ AS $$
     SELECT
       s.id,
       s.created_at,
+      s.updated_at,
       s.title,
       s.image_url,
       s.genre,
@@ -127,6 +128,11 @@ AS $$
       s.year,
       s.season,
       s.episode,
+      s.download_count,
+      s.direct_downloads,
+      s.telegram_downloads,
+      s.metatags,
+      s.has_telegram,
       CASE
         WHEN (
           s.season IS NOT NULL
@@ -198,6 +204,11 @@ AS $$
         OR title ILIKE '%' || TRIM(p_query) || '%'
         OR title % TRIM(p_query)
         OR TRIM(p_query) <% title
+        OR COALESCE(description, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR COALESCE(metatags, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR COALESCE(genre, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR COALESCE(year::TEXT, '') ILIKE '%' || TRIM(p_query) || '%'
+        OR show_key ILIKE '%' || TRIM(p_query) || '%'
       )
       AND (
         NULLIF(TRIM(p_genre), '') IS NULL
@@ -276,6 +287,7 @@ AS $$
   SELECT jsonb_build_object(
     'id', id,
     'created_at', created_at,
+    'updated_at', updated_at,
     'title', title,
     'image_url', image_url,
     'genre', genre,
@@ -283,7 +295,12 @@ AS $$
     'rating', rating,
     'year', year,
     'season', season,
-    'episode', episode
+    'episode', episode,
+    'download_count', download_count,
+    'direct_downloads', direct_downloads,
+    'telegram_downloads', telegram_downloads,
+    'metatags', metatags,
+    'has_telegram', has_telegram
   )
   FROM selected_rows
   ORDER BY search_score DESC, created_at DESC;
