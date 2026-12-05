@@ -1,55 +1,90 @@
 import { useEffect, useRef, useState } from "react";
 
 interface AdBannerProps {
-  keyId?: string;
   width?: number;
   height?: number;
   type?: "300x250" | "160x300";
-  delay?: number; // Animation එක ඉවර වෙනකම් පොඩි Delay එකක් තැබීමට
+  delay?: number;
+}
+
+const AD_CONFIG = {
+  "300x250": {
+    key: "9dd5c8b0fb237459ed96d9d5952c404d",
+    width: 300,
+    height: 250,
+    scriptUrl:
+      "https://bancadeltempoidea.org/22/9dd5c8b0fb237459ed96d9d5952c404d",
+  },
+  "160x300": {
+    key: "399fab0da57ef47c78efa4bbf8625b8b",
+    width: 160,
+    height: 300,
+    scriptUrl:
+      "https://bancadeltempoidea.org/22/399fab0da57ef47c78efa4bbf8625b8b",
+  },
+} as const;
+
+/**
+ * Adsterra's supplied synchronous iframe banner snippet is kept intact inside
+ * an isolated iframe document. This preserves the exact atOptions + script
+ * URL pair for each placement and prevents the two global atOptions objects
+ * from overwriting one another when both placements are present on a page.
+ */
+function createAdDocument(
+  ad: (typeof AD_CONFIG)[keyof typeof AD_CONFIG],
+): string {
+  return `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html, body {
+        width: ${ad.width}px;
+        height: ${ad.height}px;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      atOptions = {
+        'key' : '${ad.key}',
+        'format' : 'iframe',
+        'height' : ${ad.height},
+        'width' : ${ad.width},
+        'params' : {}
+      };
+    </script>
+    <script data-cfasync="false" src="${ad.scriptUrl}"></script>
+  </body>
+</html>`;
 }
 
 export default function AdBanner({
-  keyId,
   width,
   height,
   type = "300x250",
-  delay = 0, // Start loading as soon as the ad slot is near the viewport.
+  delay = 0,
 }: AdBannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isReady, setIsReady] = useState(false);
 
-  // Ad configurations
-  const adConfig = {
-    "300x250": {
-      key: "9dd5c8b0fb237459ed96d9d5952c404d",
-      width: 300,
-      height: 250,
-    },
-    "160x300": {
-      key: "399fab0da57ef47c78efa4bbf8625b8b",
-      width: 160,
-      height: 300,
-    },
-  };
+  const baseAd = AD_CONFIG[type] ?? AD_CONFIG["300x250"];
+  const selectedWidth = width ?? baseAd.width;
+  const selectedHeight = height ?? baseAd.height;
 
-  const selectedKey = keyId || adConfig[type]?.key || adConfig["300x250"].key;
-  const selectedWidth = width || adConfig[type]?.width || 300;
-  const selectedHeight = height || adConfig[type]?.height || 250;
-
-  // 🟢 Ads used to start loading (iframe + external script) a fixed 300ms
-  // after mount regardless of whether they were even visible yet — on pages
-  // with an ad further down the page, that's wasted network/CPU competing
-  // with the actual page content during the critical initial load. Now we
-  // wait until the ad slot is actually about to scroll into view.
+  // Load the banner only when its placement approaches the viewport.
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    const element = containerRef.current;
+    if (!element) return;
 
-    let timerId: ReturnType<typeof setTimeout> | null = null;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
 
     if (typeof IntersectionObserver === "undefined") {
-      // Very old browsers without IntersectionObserver support — fall back
-      // to the old fixed-delay behavior instead of never loading the ad.
       timerId = setTimeout(() => setIsReady(true), delay);
       return () => {
         if (timerId) clearTimeout(timerId);
@@ -63,9 +98,10 @@ export default function AdBanner({
           observer.disconnect();
         }
       },
-      { rootMargin: "600px 0px" }, // Load closer to the viewport so ads compete less with critical page resources.
+      { rootMargin: "600px 0px" },
     );
-    observer.observe(el);
+
+    observer.observe(element);
 
     return () => {
       observer.disconnect();
@@ -73,72 +109,33 @@ export default function AdBanner({
     };
   }, [delay]);
 
-  // 2. Ready වූ පසු Ad එක Load කිරීම
-  useEffect(() => {
-    if (!isReady || !containerRef.current) return;
-
-    containerRef.current.innerHTML = "";
-
-    const iframe = document.createElement("iframe");
-    iframe.width = `${selectedWidth}`;
-    iframe.height = `${selectedHeight}`;
-    iframe.style.border = "none";
-    iframe.style.overflow = "hidden";
-    iframe.scrolling = "no";
-    iframe.loading = "lazy";
-    iframe.title = "Advertisement";
-
-    containerRef.current.appendChild(iframe);
-
-    const iframeDoc = iframe.contentWindow?.document || iframe.contentDocument;
-    if (!iframeDoc) return;
-
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <style>
-            body { 
-              margin: 0; 
-              padding: 0; 
-              display: flex; 
-              justify-content: center; 
-              align-items: center; 
-              background: transparent; 
-            }
-          </style>
-        </head>
-        <body>
-          <script type="text/javascript">
-            atOptions = {
-              'key': '${selectedKey}',
-              'format': 'iframe',
-              'height': ${selectedHeight},
-              'width': ${selectedWidth},
-              'params': {}
-            };
-          </script>
-          <script
-            type="text/javascript"
-            src="https://acorntar.com/${selectedKey}/invoke.js"
-          ></script>
-        </body>
-      </html>
-    `;
-
-    iframeDoc.open();
-    iframeDoc.write(htmlContent);
-    iframeDoc.close();
-  }, [isReady, selectedKey, selectedWidth, selectedHeight]);
+  const adDocument = createAdDocument({
+    ...baseAd,
+    width: selectedWidth,
+    height: selectedHeight,
+  });
 
   return (
     <div className="flex justify-center my-4 w-full">
       <div
         ref={containerRef}
-        style={{ width: `${selectedWidth}px`, height: `${selectedHeight}px` }}
-        className="overflow-hidden bg-muted/10 rounded-lg flex items-center justify-center min-h-[250px]"
+        style={{
+          width: `${selectedWidth}px`,
+          height: `${selectedHeight}px`,
+        }}
+        className="overflow-hidden bg-muted/10 rounded-lg flex items-center justify-center"
       >
-        {!isReady && (
+        {isReady ? (
+          <iframe
+            title="Advertisement"
+            width={selectedWidth}
+            height={selectedHeight}
+            srcDoc={adDocument}
+            loading="lazy"
+            scrolling="no"
+            style={{ border: "none", overflow: "hidden" }}
+          />
+        ) : (
           <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
         )}
       </div>

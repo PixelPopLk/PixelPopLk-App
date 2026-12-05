@@ -512,11 +512,12 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from(SUBTITLES_TABLE)
-        .select("*")
+        .select("id,title,image_url,genre,year,rating,season,episode,direct_downloads,telegram_downloads,download_count,created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as any[];
     },
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: requests, refetch: refetchRequests } = useQuery({
@@ -529,7 +530,8 @@ function Dashboard() {
       if (error) throw error;
       return data ?? [];
     },
-    enabled: true,
+    enabled: activeTab === "requests",
+    staleTime: 60 * 1000,
   });
 
   // Download Events Query
@@ -546,7 +548,8 @@ function Dashboard() {
       if (error) throw error;
       return (data ?? []) as { subtitle_id: number; variant?: string; downloaded_at: string }[];
     },
-    enabled: true,
+    enabled: activeTab === "analytics",
+    staleTime: 60 * 1000,
   });
 
   const editing = form.id !== null;
@@ -876,31 +879,44 @@ function Dashboard() {
     refetch();
   };
 
-  const startEdit = (r: any) => {
-    const isTv = r.season != null || r.episode != null;
+  // Download URLs and long-form fields are fetched only when an admin opens a record for editing.
+  const startEdit = async (r: any) => {
+    const { data: fullRow, error } = await supabase
+      .from(SUBTITLES_TABLE)
+      .select("*")
+      .eq("id", r.id)
+      .single();
+
+    if (error || !fullRow) {
+      setStatus({ type: "error", msg: error?.message || "Could not load this subtitle for editing." });
+      return;
+    }
+
+    const editRow = fullRow;
+    const isTv = editRow.season != null || editRow.episode != null;
     setMediaMode(isTv ? "tv" : "movie");
 
     if (isTv) {
-      const parsed = parseTitle(r.title ?? "");
-      setTvShowName(parsed.showName || r.title || "");
-      setTvSeason(r.season != null ? String(r.season) : "1");
-      setTvEpisode(r.episode != null ? String(r.episode) : "1");
+      const parsed = parseTitle(editRow.title ?? "");
+      setTvShowName(parsed.showName || editRow.title || "");
+      setTvSeason(editRow.season != null ? String(editRow.season) : "1");
+      setTvEpisode(editRow.episode != null ? String(editRow.episode) : "1");
       setTvEpTitle(parsed.episode?.episodeTitle || "");
     }
 
     setForm({
-      id: r.id,
-      title: r.title ?? "",
-      image_url: r.image_url ?? "",
-      download_link: r.download_link ?? "",
-      telegram_link: r.telegram_link ?? "",
-      description: r.description ?? "",
-      rating: r.rating == null ? "" : String(r.rating),
-      year: r.year == null ? "" : String(r.year),
-      genre: r.genre ?? "",
-      season: r.season == null ? "" : String(r.season),
-      episode: r.episode == null ? "" : String(r.episode),
-      metatags: r.metatags ?? "",
+      id: editRow.id,
+      title: editRow.title ?? "",
+      image_url: editRow.image_url ?? "",
+      download_link: editRow.download_link ?? "",
+      telegram_link: editRow.telegram_link ?? "",
+      description: editRow.description ?? "",
+      rating: editRow.rating == null ? "" : String(editRow.rating),
+      year: editRow.year == null ? "" : String(editRow.year),
+      genre: editRow.genre ?? "",
+      season: editRow.season == null ? "" : String(editRow.season),
+      episode: editRow.episode == null ? "" : String(editRow.episode),
+      metatags: editRow.metatags ?? "",
     });
 
     setPostToTelegram(false);
