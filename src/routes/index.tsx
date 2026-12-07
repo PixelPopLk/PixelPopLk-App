@@ -479,9 +479,9 @@ function HomePage() {
     setCountdown(5);
     setModalOpen(true);
     
-    const adUrl = Math.random() < 0.5 
-      ? "https://omg10.com/4/11202064" 
-      : "https://www.effectivecpmnetwork.com/b795sywmp?key=20b07ce2b76b7238eae7acf49dd3a534";
+    const adUrl = Math.random() < 0.5
+      ? "https://uplcm.com/4/12442753"
+      : "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
     
     window.open(adUrl, "_blank");
   };
