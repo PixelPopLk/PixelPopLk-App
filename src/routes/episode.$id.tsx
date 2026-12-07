@@ -201,6 +201,8 @@ function buildEpisodeHead({
 
 export const Route = createFileRoute("/episode/$id")({
   loader: async ({ params: { id } }) => fetchEpisodeData(id),
+  // Reuse this public detail-page loader result during repeat visits for five minutes.
+  staleTime: 5 * 60 * 1000,
   head: buildEpisodeHead,
   component: EpisodePage,
   errorComponent: ({ error }) => (
