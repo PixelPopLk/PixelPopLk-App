@@ -171,7 +171,7 @@ AS $function$
         COUNT(*)::INTEGER AS episode_count,
         COUNT(DISTINCT source.season)::INTEGER AS season_count
       FROM public.subtitles source
-      CROSS JOIN LATERAL regexp_split_to_table(COALESCE(source.genre, ''), '[,/|]') AS genre_token
+      CROSS JOIN LATERAL regexp_split_to_table(COALESCE(source.genre, ''), '[,/|]') AS genres(genre_token)
       WHERE
         CASE
           WHEN source.season IS NOT NULL OR source.episode IS NOT NULL
