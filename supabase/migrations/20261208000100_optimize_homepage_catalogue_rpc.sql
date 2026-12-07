@@ -111,7 +111,7 @@ AS $function$
     FROM selected_series selected
     JOIN LATERAL (
       SELECT source.*
-      FROM public.subtitles source
+      FROM filtered_rows source
       WHERE
         (source.season IS NOT NULL OR source.episode IS NOT NULL)
         AND CASE
