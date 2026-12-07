@@ -990,11 +990,11 @@ function Hero({
                 loading={slide === 0 ? "eager" : "lazy"}
                 fetchPriority={slide === 0 ? "high" : "low"}
                 decoding="async"
-                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"
+                className="absolute inset-0 w-full h-full min-h-full object-cover object-center scale-110 blur-xl opacity-70"
                 onError={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = "0")}
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/50" />
-              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-zinc-950/40" />
+              <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/30 via-zinc-950/45 to-zinc-950/90 sm:bg-gradient-to-r sm:from-zinc-950/80 sm:via-zinc-950/55 sm:to-zinc-950/25" />
+              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/55 via-transparent to-zinc-950/15" />
 
               <div className="relative h-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 py-8 sm:py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-8">
                 <div className="max-w-xl flex-1 pb-0">
