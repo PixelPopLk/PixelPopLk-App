@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search, Film, Tv, Download, Calendar, ArrowLeft } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { supabase, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
@@ -10,7 +10,7 @@ import {
   formatDate,
   type GridItem,
 } from "@/lib/subtitles";
-import { searchFuzzy, transliterateSinhalaToEng } from "@/lib/fuzzySearch";
+import { transliterateSinhalaToEng } from "@/lib/fuzzySearch";
 import { Navbar } from "@/components/Navbar";
 import AdBanner from "@/components/AdBanner";
 import { useState, useEffect, useMemo } from "react";
@@ -23,10 +23,15 @@ const searchParamsSchema = z.object({
   type: z.enum(["movie", "series"]).optional().catch(undefined),
 });
 
+const SEARCH_MOVIE_LIMIT = 48;
+const SEARCH_SERIES_LIMIT = 24;
+
 async function fetchSearchResults(q?: string, type?: "movie" | "series"): Promise<Subtitle[]> {
-  const queryText = q?.trim() || null;
-  const queryCandidates: Array<string | null> = !queryText ? [null] : [queryText];
-  if (queryText && /[\u0D80-\u0DFF]/.test(queryText)) {
+  const queryText = q?.trim();
+  if (!queryText) return [];
+
+  const queryCandidates = [queryText];
+  if (/[\\u0D80-\\u0DFF]/.test(queryText)) {
     const transliterated = transliterateSinhalaToEng(queryText).trim();
     if (transliterated && transliterated.toLowerCase() !== queryText.toLowerCase()) {
       queryCandidates.push(transliterated);
@@ -34,53 +39,27 @@ async function fetchSearchResults(q?: string, type?: "movie" | "series"): Promis
   }
 
   for (const candidate of queryCandidates) {
-    const rpc = await supabase.rpc("search_catalog_subtitles", {
-      p_query: candidate,
-      p_type: type ?? "all",
-      p_movie_limit: 48,
-      p_series_limit: 24,
-    });
-
-    if (!rpc.error) {
-      const rows = (rpc.data ?? []) as Subtitle[];
-      if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
-        return rows;
-      }
-      continue;
-    }
-
-    // Bounded fallback until aluth supabase/egress_optimization.sql is executed.
-    const fallbackRpc = await supabase.rpc("search_homepage_subtitles", {
+    const { data, error } = await supabase.rpc("search_homepage_subtitles", {
       p_query: candidate,
       p_type: type ?? "all",
       p_genre: null,
       p_year: null,
       p_rating: null,
-      p_movie_limit: 48,
-      p_series_limit: 24,
+      p_movie_limit: SEARCH_MOVIE_LIMIT,
+      p_series_limit: SEARCH_SERIES_LIMIT,
     });
 
-    if (!fallbackRpc.error) {
-      const rows = (fallbackRpc.data ?? []) as Subtitle[];
-      if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
-        return rows;
-      }
-      continue;
+    if (error) {
+      throw new Error(`Subtitle search failed: ${error.message}`);
+    }
+
+    const rows = (data ?? []) as Subtitle[];
+    if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
+      return rows;
     }
   }
 
-  let query = supabase
-    .from(SUBTITLES_TABLE)
-    .select(LIST_SUBTITLE_COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(60);
-
-  if (queryText) {
-    query = query.ilike("title", `%${queryText}%`);
-  }
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as Subtitle[];
+  return [];
 }
 
 export const Route = createFileRoute("/search")({
@@ -118,20 +97,12 @@ function SearchPage() {
 
   const allItems = useMemo(() => buildGridItems(data), [data]);
 
-  const searchResults = useMemo(() => {
-    const typedItems = type ? allItems.filter((it) => it.kind === type) : allItems;
-    if (!searchTerm.trim()) return typedItems;
-    const candidates = typedItems.map((it) => ({
-      ...it,
-      title: itemTitle(it),
-      epTitle: it.kind === "series" ? it.episodes.map((e) => e.epTitle || e.title).join(" ") : null,
-      genre: it.kind === "movie" ? it.sub.genre : it.episodes.map((e) => e.genre).filter(Boolean).join(" "),
-      year: it.kind === "movie" ? it.sub.year : it.episodes.map((e) => e.year).filter(Boolean).join(" "),
-      tags: it.kind === "movie" ? it.sub.metatags : it.episodes.map((e) => e.metatags).filter(Boolean).join(" "),
-      description: it.kind === "movie" ? it.sub.description : it.episodes.map((e) => e.description).filter(Boolean).join(" "),
-    }));
-    return searchFuzzy(candidates, searchTerm);
-  }, [allItems, searchTerm, type]);
+  // Search matching already happens in the database against the complete catalogue.
+  // The browser receives one compact summary per matching series, not all episodes.
+  const searchResults = useMemo(
+    () => (q.trim() && searchTerm.trim() === q.trim() ? allItems : []),
+    [allItems, q, searchTerm],
+  );
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,7 +149,13 @@ function SearchPage() {
           <AdBanner type="300x250" />
         </div>
 
-        {searchResults.length === 0 ? (
+        {!q.trim() ? (
+          <div className="text-center py-16 text-muted-foreground">
+            <Search className="w-12 h-12 mx-auto mb-3 opacity-30" />
+            <p className="text-base font-semibold">Search the subtitle catalogue</p>
+            <p className="text-xs mt-1">Enter a movie or TV series title above and press Search.</p>
+          </div>
+        ) : searchResults.length === 0 ? (
           <div className="text-center py-16 text-muted-foreground">
             <Search className="w-12 h-12 mx-auto mb-3 opacity-30" />
             <p className="text-base font-semibold">No subtitles found matching your query.</p>
@@ -205,7 +182,8 @@ function SearchItemCard({ item }: { item: GridItem }) {
   const title = itemTitle(item);
   const poster = itemPoster(item);
   const tv = !isMovie;
-  const seasonCount = tv ? new Set(item.episodes.map((e) => e.season)).size : 0;
+  const seasonCount = tv ? item.seasonCount : 0;
+  const episodeCount = tv ? item.episodeCount : 0;
   const year = isMovie
     ? (item as any).sub?.year
     : item.episodes.find((e) => e.year != null && e.year !== "")?.year;
@@ -245,7 +223,7 @@ function SearchItemCard({ item }: { item: GridItem }) {
         {tv && (
           <div className="absolute top-2 right-2">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide">
-              {seasonCount} S · {item.episodes.length} EP
+              {seasonCount} S · {episodeCount} EP
             </span>
           </div>
         )}

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Film, Tv, Download, Calendar, Star, Tag } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { supabase, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
@@ -33,8 +33,7 @@ const ALL_GENRES = [
 
 async function fetchGenreContent(genreParam: string): Promise<Subtitle[]> {
   const cleanGenre = genreParam.trim();
-
-  const rpc = await supabase.rpc("search_homepage_subtitles", {
+  const { data, error } = await supabase.rpc("search_homepage_subtitles", {
     p_query: null,
     p_type: "all",
     p_genre: cleanGenre,
@@ -44,19 +43,10 @@ async function fetchGenreContent(genreParam: string): Promise<Subtitle[]> {
     p_series_limit: 24,
   });
 
-  if (!rpc.error) {
-    return (rpc.data ?? []) as Subtitle[];
+  if (error) {
+    throw new Error(`Genre catalogue query failed: ${error.message}`);
   }
 
-  // Fallback until the search RPC migration is applied in Supabase.
-  const { data, error } = await supabase
-    .from(SUBTITLES_TABLE)
-    .select(LIST_SUBTITLE_COLUMNS)
-    .ilike("genre", `%${cleanGenre}%`)
-    .order("created_at", { ascending: false })
-    .limit(60);
-
-  if (error) throw error;
   return (data ?? []) as Subtitle[];
 }
 
@@ -243,7 +233,8 @@ function GenreItemCard({ item }: { item: GridItem }) {
   const title = itemTitle(item);
   const poster = itemPoster(item);
   const tv = !isMovie;
-  const seasonCount = tv ? new Set(item.episodes.map((e) => e.season)).size : 0;
+  const seasonCount = tv ? item.seasonCount : 0;
+  const episodeCount = tv ? item.episodeCount : 0;
   const year = isMovie
     ? (item as any).sub?.year
     : item.episodes.find((e) => e.year != null && e.year !== "")?.year;
@@ -283,7 +274,7 @@ function GenreItemCard({ item }: { item: GridItem }) {
         {tv && (
           <div className="absolute top-2 right-2">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide">
-              {seasonCount} S · {item.episodes.length} EP
+              {seasonCount} S · {episodeCount} EP
             </span>
           </div>
         )}

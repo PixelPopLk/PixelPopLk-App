@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Tv, Download, Calendar, Star, SlidersHorizontal, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { z } from "zod";
-import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { supabase, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
@@ -38,44 +38,20 @@ async function fetchSeriesPage(genre: string | null = null, offset = 0, page = 1
     p_offset: offset,
   });
 
-  if (!error && data && typeof data === "object") {
-    const payload = data as { items?: Subtitle[]; total?: number };
-    return {
-      items: Array.isArray(payload.items) ? payload.items : [],
-      total: Number(payload.total ?? 0),
-      page,
-      genre: cleanGenre ?? "All",
-    };
+  if (error) {
+    throw new Error(`TV Series catalogue query failed: ${error.message}`);
+  }
+  if (!data || typeof data !== "object") {
+    throw new Error("TV Series catalogue returned an invalid response.");
   }
 
-  // Bounded fallback until aluth supabase/egress_optimization.sql is executed.
-  const rpc = await supabase.rpc("search_homepage_subtitles", {
-    p_query: null,
-    p_type: "series",
-    p_genre: cleanGenre,
-    p_year: null,
-    p_rating: null,
-    p_movie_limit: 0,
-    p_series_limit: PAGE_SIZE,
-  });
-
-  if (!rpc.error) {
-    const rows = (rpc.data ?? []) as Subtitle[];
-    const count = buildGridItems(rows).filter((it) => it.kind === "series").length;
-    return { items: rows, total: count, page, genre: cleanGenre ?? "All" };
-  }
-
-  const fallback = await supabase
-    .from(SUBTITLES_TABLE)
-    .select(LIST_SUBTITLE_COLUMNS)
-    .not("season", "is", null)
-    .order("created_at", { ascending: false })
-    .limit(120);
-
-  if (fallback.error) throw fallback.error;
-  const rows = (fallback.data ?? []) as Subtitle[];
-  const count = buildGridItems(rows).filter((it) => it.kind === "series").length;
-  return { items: rows, total: count, page, genre: cleanGenre ?? "All" };
+  const payload = data as { items?: Subtitle[]; total?: number };
+  return {
+    items: Array.isArray(payload.items) ? payload.items : [],
+    total: Number(payload.total ?? 0),
+    page,
+    genre: cleanGenre ?? "All",
+  };
 }
 
 export const Route = createFileRoute("/tv-series")({
@@ -342,9 +318,10 @@ function TVSeriesPage() {
 function SeriesCard({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
   const title = itemTitle(item);
   const poster = itemPoster(item);
-  const seasonCount = new Set(item.episodes.map((e) => e.season)).size;
-  const rating = item.episodes.find((e) => e.rating != null && e.rating !== "")?.rating;
-  const year = item.episodes.find((e) => e.year != null && e.year !== "")?.year;
+  const seasonCount = item.seasonCount;
+  const episodeCount = item.episodeCount;
+  const rating = item.episodes[0]?.rating;
+  const year = item.episodes[0]?.year;
 
   return (
     <Link
@@ -385,7 +362,7 @@ function SeriesCard({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
             </span>
           ) : <span />}
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide shadow-sm">
-            {seasonCount}S · {item.episodes.length}EP
+            {seasonCount}S · {episodeCount}EP
           </span>
         </div>
       </div>
@@ -398,7 +375,7 @@ function SeriesCard({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
         <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground shrink-0">
           <span className="truncate">{year ?? formatDate(itemDate(item))}</span>
           <span className="px-1.5 py-0.5 rounded bg-muted/80 text-[10px] font-medium">
-            {item.episodes.length} EP
+            {episodeCount} EP
           </span>
         </div>
       </div>

@@ -50,8 +50,10 @@ const homeSearchSchema = z.object({
 
 // The homepage RPC returns one compact row per movie/series card. Search and filters
 // run in SQL against the full catalogue; only the card summary crosses the network.
-const HOMEPAGE_MOVIE_LIMIT = 48;
-const HOMEPAGE_SERIES_LIMIT = 24;
+const HOMEPAGE_MOVIE_LIMIT = 12;
+const HOMEPAGE_SERIES_LIMIT = 12;
+const HOMEPAGE_SEARCH_MOVIE_LIMIT = 48;
+const HOMEPAGE_SEARCH_SERIES_LIMIT = 24;
 
 async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>): Promise<Subtitle[]> {
   const queryText = search.q?.trim() || null;
@@ -66,6 +68,7 @@ async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>):
     ["sub", "subs", "subtitle", "subtitles", "sinhala", "film", "movie"].includes(token)
   );
 
+  const hasSpecificSearch = Boolean(queryText && !isGenericQuery);
   const queryCandidates = isGenericQuery || !queryText ? [null] : [queryText];
   if (queryText && /[\u0D80-\u0DFF]/.test(queryText)) {
     const transliterated = transliterateSinhalaToEng(queryText).trim();
@@ -81,8 +84,8 @@ async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>):
       p_genre: search.genre?.trim() || null,
       p_year: year,
       p_rating: rating,
-      p_movie_limit: HOMEPAGE_MOVIE_LIMIT,
-      p_series_limit: HOMEPAGE_SERIES_LIMIT,
+      p_movie_limit: hasSpecificSearch ? HOMEPAGE_SEARCH_MOVIE_LIMIT : HOMEPAGE_MOVIE_LIMIT,
+      p_series_limit: hasSpecificSearch ? HOMEPAGE_SEARCH_SERIES_LIMIT : HOMEPAGE_SERIES_LIMIT,
     });
 
     if (error) {
