@@ -996,8 +996,26 @@ function Hero({
               <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/50" />
               <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-zinc-950/40" />
 
-              <div className="relative h-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 py-8 sm:py-10 flex items-center justify-between gap-8">
-                <div className="max-w-xl flex-1 pb-6 md:pb-0">
+              <div className="relative h-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 py-8 sm:py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-8">
+                <div className="max-w-xl flex-1 pb-0">
+                {itemPoster(current) ? (
+                  <Link
+                    to="/content/$id"
+                    params={{ id: String(current.id) }}
+                    className="md:hidden block w-28 sm:w-32 aspect-[2/3] mb-5 rounded-xl overflow-hidden border border-white/20 shadow-xl ring-1 ring-white/10"
+                  >
+                    <img
+                      src={optimizePosterUrl(itemPoster(current), 342)}
+                      alt={itemTitle(current)}
+                      width={300}
+                      height={450}
+                      loading={slide === 0 ? "eager" : "lazy"}
+                      fetchPriority={slide === 0 ? "high" : "low"}
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                ) : null}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-white text-xs font-semibold backdrop-blur-md border border-white/15">
                       {tv ? <Tv className="w-3.5 h-3.5 text-cyan-400" /> : <Film className="w-3.5 h-3.5 text-primary" />}
