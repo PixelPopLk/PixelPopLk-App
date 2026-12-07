@@ -63,7 +63,7 @@ AS $function$
         p_year IS NULL
         OR (
           p_year = 'Older'
-          AND s.year < EXTRACT(YEAR FROM CURRENT_DATE)::INTEGER
+          AND s.year <= 2022
         )
         OR s.year::TEXT = p_year
       )
@@ -86,7 +86,7 @@ AS $function$
     FROM filtered_rows
     WHERE
       (season IS NOT NULL OR episode IS NOT NULL)
-      AND (p_type = 'all' OR p_type = 'tv')
+      AND (p_type = 'all' OR p_type IN ('tv', 'series'))
     GROUP BY show_key
     ORDER BY latest_created DESC
     LIMIT LEAST(GREATEST(p_series_limit, 1), 24)
