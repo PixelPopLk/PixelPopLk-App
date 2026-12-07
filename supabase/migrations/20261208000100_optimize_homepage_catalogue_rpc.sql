@@ -113,7 +113,8 @@ AS $function$
       SELECT source.*
       FROM public.subtitles source
       WHERE
-        CASE
+        (source.season IS NOT NULL OR source.episode IS NOT NULL)
+        AND CASE
           WHEN source.season IS NOT NULL OR source.episode IS NOT NULL
           THEN COALESCE(
             NULLIF(
@@ -136,7 +137,8 @@ AS $function$
       SELECT source.id
       FROM public.subtitles source
       WHERE
-        CASE
+        (source.season IS NOT NULL OR source.episode IS NOT NULL)
+        AND CASE
           WHEN source.season IS NOT NULL OR source.episode IS NOT NULL
           THEN COALESCE(
             NULLIF(
@@ -168,12 +170,13 @@ AS $function$
       SELECT
         string_agg(DISTINCT NULLIF(TRIM(genre_token), ''), ', ' ORDER BY NULLIF(TRIM(genre_token), '')) AS genres,
         MAX(source.rating) AS max_rating,
-        COUNT(*)::INTEGER AS episode_count,
+        COUNT(DISTINCT source.id)::INTEGER AS episode_count,
         COUNT(DISTINCT source.season)::INTEGER AS season_count
       FROM public.subtitles source
       CROSS JOIN LATERAL regexp_split_to_table(COALESCE(source.genre, ''), '[,/|]') AS genres(genre_token)
       WHERE
-        CASE
+        (source.season IS NOT NULL OR source.episode IS NOT NULL)
+        AND CASE
           WHEN source.season IS NOT NULL OR source.episode IS NOT NULL
           THEN COALESCE(
             NULLIF(
