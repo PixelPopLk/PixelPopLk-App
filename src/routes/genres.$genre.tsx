@@ -32,7 +32,7 @@ const ALL_GENRES = [
 ];
 
 async function fetchGenreContent(genreParam: string): Promise<Subtitle[]> {
-  const cleanGenre = genreParam.replace(/-/g, " ").trim();
+  const cleanGenre = genreParam.trim();
 
   const rpc = await supabase.rpc("search_homepage_subtitles", {
     p_query: null,
@@ -65,7 +65,6 @@ export const Route = createFileRoute("/genres/$genre")({
   loader: async ({ params }) => {
     if (!ALL_GENRES.includes(params.genre.toLowerCase())) throw notFound();
     const data = await fetchGenreContent(params.genre);
-    if (data.length === 0) throw notFound();
     return { data, genre: params.genre };
   },
   head: ({ params }) => {
@@ -190,7 +189,7 @@ function GenrePage() {
         {/* Genre Switcher Chips */}
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-1 mb-6">
           {ALL_GENRES.map((g) => {
-            const active = g.toLowerCase() === genre.toLowerCase().replace(/-/g, " ");
+            const active = g.toLowerCase() === genre.toLowerCase();
             const gSlug = g.toLowerCase().replace(/\s+/g, "-");
             return (
               <Link

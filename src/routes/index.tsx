@@ -425,15 +425,20 @@ function HomePage() {
 
     if (query.trim()) {
       // 🟢 Smart Sinhala & English Fuzzy Search (Typo tolerant)
-      const candidates = result.map((it) => ({
-        ...it,
-        title: itemTitle(it),
-        epTitle: it.kind === "series" ? it.episodes.map((e) => e.epTitle || e.title).join(" ") : null,
-        genre: it.kind === "movie" ? it.sub.genre : it.episodes.map((e) => e.genre).filter(Boolean).join(" "),
-        year: getItemYear(it),
-        tags: it.kind === "movie" ? it.sub.metatags : it.episodes.map((e) => e.metatags).filter(Boolean).join(" "),
-        description: it.kind === "movie" ? it.sub.description : it.episodes.map((e) => e.description).filter(Boolean).join(" "),
-      }));
+      const candidates = result.map((it) => {
+        // Keep search resilient to incomplete catalogue rows or partially-shaped series.
+        const movie = it.kind === "movie" ? it.sub : undefined;
+        const episodes = it.kind === "series" && Array.isArray(it.episodes) ? it.episodes : [];
+        return {
+          ...it,
+          title: String(movie?.title ?? (it.kind === "series" ? it.showName : "") ?? ""),
+          epTitle: episodes.map((e) => e?.epTitle || e?.title || "").filter(Boolean).join(" "),
+          genre: movie?.genre ?? episodes.map((e) => e?.genre).filter(Boolean).join(" "),
+          year: getItemYear(it),
+          tags: movie?.metatags ?? episodes.map((e) => e?.metatags).filter(Boolean).join(" "),
+          description: movie?.description ?? episodes.map((e) => e?.description).filter(Boolean).join(" "),
+        };
+      });
       result = searchFuzzy(candidates, query);
     }
 
@@ -990,14 +995,32 @@ function Hero({
                 loading={slide === 0 ? "eager" : "lazy"}
                 fetchPriority={slide === 0 ? "high" : "low"}
                 decoding="async"
-                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"
+                className="absolute inset-0 w-full h-full min-h-full object-cover object-center scale-105 blur-md opacity-90 sm:scale-110 sm:blur-xl sm:opacity-70"
                 onError={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = "0")}
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/50" />
-              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-zinc-950/40" />
+              <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/10 via-zinc-950/25 to-zinc-950/65 sm:bg-gradient-to-r sm:from-zinc-950/80 sm:via-zinc-950/55 sm:to-zinc-950/25" />
+              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/35 via-transparent to-zinc-950/5 sm:from-zinc-950/55 sm:to-zinc-950/15" />
 
-              <div className="relative h-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 py-8 sm:py-10 flex items-center justify-between gap-8">
-                <div className="max-w-xl flex-1 pb-6 md:pb-0">
+              <div className="relative h-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 py-8 sm:py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-8">
+                <div className="max-w-xl flex-1 pb-0">
+                {itemPoster(current) ? (
+                  <Link
+                    to="/content/$id"
+                    params={{ id: String(current.id) }}
+                    className="md:hidden block w-28 sm:w-32 aspect-[2/3] mb-5 rounded-xl overflow-hidden border border-white/20 shadow-xl ring-1 ring-white/10"
+                  >
+                    <img
+                      src={optimizePosterUrl(itemPoster(current), 342)}
+                      alt={itemTitle(current)}
+                      width={300}
+                      height={450}
+                      loading={slide === 0 ? "eager" : "lazy"}
+                      fetchPriority={slide === 0 ? "high" : "low"}
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                ) : null}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-white text-xs font-semibold backdrop-blur-md border border-white/15">
                       {tv ? <Tv className="w-3.5 h-3.5 text-cyan-400" /> : <Film className="w-3.5 h-3.5 text-primary" />}
