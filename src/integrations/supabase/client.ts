@@ -23,6 +23,9 @@ export type Subtitle = {
   telegram_downloads?: number | null;
   metatags?: string | null;
   has_telegram?: boolean | null;
+  // Aggregate counts returned by the compact homepage catalogue RPC.
+  episode_count?: number | null;
+  season_count?: number | null;
 };
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
