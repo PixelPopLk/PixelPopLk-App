@@ -14,15 +14,14 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
-const MONETAG_CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const ADSTERRA_CLICK_AD_URL = "https://acorntar.com/b795sywmp?key=20b07ce2b76b7238eae7acf49dd3a534";
+const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 const CLICK_AD_COOLDOWN_MS = 60_000;
 const AD_NETWORK_PROBE_URL = "https://acorntar.com/9dd5c8b0fb237459ed96d9d5952c404d/invoke.js";
 // Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
 function getClickAdUrl() {
-  return Math.random() < 0.5 ? MONETAG_CLICK_AD_URL : ADSTERRA_CLICK_AD_URL;
+  return CLICK_AD_URL;
 }
 
 function NotFoundComponent() {
