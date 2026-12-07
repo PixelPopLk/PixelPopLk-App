@@ -10,14 +10,13 @@ import {
 } from "@/components/ui/accordion";
 import { TelegramIcon, FacebookIcon } from "./SocialIcons";
 
-// 🟢 Ad Network URLs
-const MONETAG_URL = "https://acorntar.com/fncjyve9?key=a347a729277e7dcc5e07924adff80652";
-const ADSTERRA_URL = "https://acorntar.com/b795sywmp?key=20b07ce2b76b7238eae7acf49dd3a534";
+// Sidebar click-triggered ad destination
+const SIDEBAR_CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 
 const AD_COOLDOWN_MS = 60_000; // තත්පර 60ක Cooldown කාලය (better UX + higher session retention)
 const LAST_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
-const getRandomAdUrl = () => (Math.random() < 0.5 ? MONETAG_URL : ADSTERRA_URL);
+const getRandomAdUrl = () => SIDEBAR_CLICK_AD_URL;
 
 // 🚀 තත්පර 5කට වරක් පමණක් Ad එක Trigger වන Function එක
 const triggerAdWithCooldown = () => {

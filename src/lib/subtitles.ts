@@ -43,6 +43,8 @@ export type GridItem =
       poster: string;
       latestDate: string;
       episodes: SeriesEpisode[];
+      episodeCount: number;
+      seasonCount: number;
     };
 
 function num(v: unknown): number | null {
@@ -93,6 +95,8 @@ export function buildGridItems(subs: Subtitle[]): GridItem[] {
       poster: latest.image_url,
       latestDate: latest.created_at,
       episodes: sorted,
+      episodeCount: Number(latest.episode_count ?? sorted.length),
+      seasonCount: Number(latest.season_count ?? new Set(sorted.map((episode) => episode.season)).size),
     };
   });
 

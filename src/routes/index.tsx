@@ -25,7 +25,7 @@ import {
 import { z } from "zod";
 
 import { supabase, type Subtitle } from "@/integrations/supabase/client";
-import { searchFuzzy, transliterateSinhalaToEng } from "@/lib/fuzzySearch";
+import { transliterateSinhalaToEng } from "@/lib/fuzzySearch";
 import {
   buildGridItems,
   itemDate,
@@ -48,9 +48,8 @@ const homeSearchSchema = z.object({
   rating: z.string().optional().catch(undefined),
 });
 
-// Keep the homepage response bounded by catalogue items, not raw episode rows.
-// The database RPC selects the latest movies and unique series, then returns every
-// episode only for the selected series so buildGridItems() can build complete cards.
+// The homepage RPC returns one compact row per movie/series card. Search and filters
+// run in SQL against the full catalogue; only the card summary crosses the network.
 const HOMEPAGE_MOVIE_LIMIT = 48;
 const HOMEPAGE_SERIES_LIMIT = 24;
 
@@ -165,38 +164,6 @@ export const Route = createFileRoute("/")({
 type Category = "All" | "Movies" | "TV Series" | "Action" | "Sci-Fi" | "Horror" | "Thriller";
 const CATEGORIES: Category[] = ["All", "Movies", "TV Series", "Action", "Sci-Fi", "Horror", "Thriller"];
 
-function matchesFilter(it: GridItem, type: "all" | "movie" | "series", genre?: string) {
-  if (type === "movie" && it.kind !== "movie") return false;
-  if (type === "series" && it.kind !== "series") return false;
-
-  if (genre) {
-    const genres = itemGenres(it);
-    const target = genre.toLowerCase();
-    
-    return genres.some((g) => {
-      const lowerG = String(g).toLowerCase(); 
-
-      return (
-        lowerG === target ||
-        lowerG.includes(target) ||
-        (target === "sci-fi" && (lowerG === "scifi" || lowerG === "sci fi" || lowerG === "science fiction"))
-      );
-    });
-  }
-  return true;
-}
-
-function matchesQuery(it: GridItem, q: string) {
-  if (!q) return true;
-  if (itemTitle(it).toLowerCase().includes(q)) return true;
-  if (it.kind === "series") {
-    return it.episodes.some(
-      (e) => e.title?.toLowerCase().includes(q) || e.epTitle?.toLowerCase().includes(q),
-    );
-  }
-  return false;
-}
-
 type YearFilter = "All" | "2026" | "2025" | "2024" | "2023" | "Older";
 type RatingFilter = "All" | "8.0+" | "7.0+" | "6.0+";
 type SortFilter = "latest" | "alpha";
@@ -230,46 +197,6 @@ function getItemRating(it: GridItem): number | null {
   if (raw === undefined || raw === null || String(raw).trim() === "") return null;
   const n = typeof raw === "number" ? raw : parseFloat(String(raw));
   return isNaN(n) ? null : n;
-}
-
-function matchesYear(it: GridItem, yf: YearFilter): boolean {
-  if (yf === "All") return true;
-
-  if (it.kind === "series") {
-    return it.episodes.some((episode) => {
-      const rawYear = episode.year;
-      const year = rawYear !== undefined && rawYear !== null && String(rawYear).trim() !== ""
-        ? Number.parseInt(String(rawYear), 10)
-        : null;
-      if (year == null || Number.isNaN(year)) return false;
-      if (yf === "Older") return year <= 2022;
-      return year === Number.parseInt(yf, 10);
-    });
-  }
-
-  const y = getItemYear(it);
-  if (y == null) return false;
-  if (yf === "Older") return y <= 2022;
-  return y === parseInt(yf, 10);
-}
-
-function matchesRating(it: GridItem, rf: RatingFilter): boolean {
-  if (rf === "All") return true;
-
-  if (it.kind === "series") {
-    const min = parseFloat(rf);
-    return it.episodes.some((episode) => {
-      const raw = episode.rating;
-      if (raw === undefined || raw === null || String(raw).trim() === "") return false;
-      const rating = typeof raw === "number" ? raw : Number.parseFloat(String(raw));
-      return !Number.isNaN(rating) && rating >= min;
-    });
-  }
-
-  const r = getItemRating(it);
-  if (r == null) return false;
-  const min = parseFloat(rf);
-  return r >= min;
 }
 
 function sanitizeInput(str: string): string {
@@ -415,38 +342,15 @@ function HomePage() {
     };
   }, [featured.length]);
 
+  // Search, category, genre, year and rating filters are applied by the RPC.
+  // Do not re-filter compact series summaries in the browser: they intentionally
+  // contain one representative episode rather than every episode.
   const filtered = useMemo(() => {
-    let result = items.filter(
-      (it) =>
-        matchesFilter(it, type, genre) &&
-        matchesYear(it, yearFilter) &&
-        matchesRating(it, ratingFilter),
-    );
-
-    if (query.trim()) {
-      // 🟢 Smart Sinhala & English Fuzzy Search (Typo tolerant)
-      const candidates = result.map((it) => {
-        // Keep search resilient to incomplete catalogue rows or partially-shaped series.
-        const movie = it.kind === "movie" ? it.sub : undefined;
-        const episodes = it.kind === "series" && Array.isArray(it.episodes) ? it.episodes : [];
-        return {
-          ...it,
-          title: String(movie?.title ?? (it.kind === "series" ? it.showName : "") ?? ""),
-          epTitle: episodes.map((e) => e?.epTitle || e?.title || "").filter(Boolean).join(" "),
-          genre: movie?.genre ?? episodes.map((e) => e?.genre).filter(Boolean).join(" "),
-          year: getItemYear(it),
-          tags: movie?.metatags ?? episodes.map((e) => e?.metatags).filter(Boolean).join(" "),
-          description: movie?.description ?? episodes.map((e) => e?.description).filter(Boolean).join(" "),
-        };
-      });
-      result = searchFuzzy(candidates, query);
-    }
-
     if (sortFilter === "alpha") {
-      result = [...result].sort((a, b) => itemTitle(a).localeCompare(itemTitle(b)));
+      return [...items].sort((a, b) => itemTitle(a).localeCompare(itemTitle(b)));
     }
-    return result;
-  }, [items, query, type, genre, yearFilter, ratingFilter, sortFilter]);
+    return items;
+  }, [items, sortFilter]);
 
   const rowResetKey = `${type}|${genre ?? ""}|${query}|${yearFilter}|${ratingFilter}|${sortFilter}`;
 
@@ -479,9 +383,9 @@ function HomePage() {
     setCountdown(5);
     setModalOpen(true);
     
-    const adUrl = Math.random() < 0.5 
-      ? "https://omg10.com/4/11202064" 
-      : "https://www.effectivecpmnetwork.com/b795sywmp?key=20b07ce2b76b7238eae7acf49dd3a534";
+    const adUrl = Math.random() < 0.5
+      ? "https://uplcm.com/4/12442753"
+      : "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
     
     window.open(adUrl, "_blank");
   };
@@ -1057,7 +961,7 @@ function Hero({
                   <p className="mt-3 text-xs text-zinc-400 flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-primary" />
                     {tv
-                      ? `${current.episodes.length} episode${current.episodes.length === 1 ? "" : "s"} · Updated `
+                      ? `${current.episodeCount} episode${current.episodeCount === 1 ? "" : "s"} · Updated `
                       : "Released "}
                     {formatDate(itemDate(current))}
                   </p>
@@ -1347,7 +1251,7 @@ function SubtitleCard({
   const tv = item.kind === "series";
   const title = itemTitle(item);
   const poster = itemPoster(item);
-  const seasonCount = tv ? new Set(item.episodes.map((e) => e.season)).size : 0;
+  const seasonCount = tv ? item.seasonCount : 0;
   const rating = getItemRating(item);
   const year = getItemYear(item);
   const primaryGenre = itemGenres(item)[0];
@@ -1409,7 +1313,7 @@ function SubtitleCard({
 
             {tv && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide shadow-sm">
-                {seasonCount}S · {item.episodes.length}EP
+                {seasonCount}S · {item.episodeCount}EP
               </span>
             )}
           </div>
