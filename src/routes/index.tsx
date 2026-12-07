@@ -425,15 +425,20 @@ function HomePage() {
 
     if (query.trim()) {
       // 🟢 Smart Sinhala & English Fuzzy Search (Typo tolerant)
-      const candidates = result.map((it) => ({
-        ...it,
-        title: itemTitle(it),
-        epTitle: it.kind === "series" ? it.episodes.map((e) => e.epTitle || e.title).join(" ") : null,
-        genre: it.kind === "movie" ? it.sub.genre : it.episodes.map((e) => e.genre).filter(Boolean).join(" "),
-        year: getItemYear(it),
-        tags: it.kind === "movie" ? it.sub.metatags : it.episodes.map((e) => e.metatags).filter(Boolean).join(" "),
-        description: it.kind === "movie" ? it.sub.description : it.episodes.map((e) => e.description).filter(Boolean).join(" "),
-      }));
+      const candidates = result.map((it) => {
+        // Keep search resilient to incomplete catalogue rows or partially-shaped series.
+        const movie = it.kind === "movie" ? it.sub : undefined;
+        const episodes = it.kind === "series" && Array.isArray(it.episodes) ? it.episodes : [];
+        return {
+          ...it,
+          title: String(movie?.title ?? (it.kind === "series" ? it.showName : "") ?? ""),
+          epTitle: episodes.map((e) => e?.epTitle || e?.title || "").filter(Boolean).join(" "),
+          genre: movie?.genre ?? episodes.map((e) => e?.genre).filter(Boolean).join(" "),
+          year: getItemYear(it),
+          tags: movie?.metatags ?? episodes.map((e) => e?.metatags).filter(Boolean).join(" "),
+          description: movie?.description ?? episodes.map((e) => e?.description).filter(Boolean).join(" "),
+        };
+      });
       result = searchFuzzy(candidates, query);
     }
 
