@@ -52,8 +52,14 @@ async function cachePublicPage(cache, request, response) {
   if (!contentType.includes('text/html')) return response;
   if (cacheControl.includes('no-store') || cacheControl.includes('private')) return response;
   if (response.headers.has('set-cookie')) return response;
+  if ((response.headers.get('vary') || '').trim() === '*') return response;
 
   const headers = new Headers(response.headers);
+  // These transport headers describe the network response and must not be copied
+  // onto a newly constructed response body.
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  headers.delete('transfer-encoding');
   headers.set('x-pixelpop-cache-time', String(Date.now()));
   const cachedResponse = new Response(response.clone().body, {
     status: response.status,
