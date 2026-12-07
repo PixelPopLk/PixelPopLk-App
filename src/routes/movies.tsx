@@ -1,10 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Film, Download, Calendar, Star, SlidersHorizontal, Sparkles } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, SAFE_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Film, Download, Calendar, Star, SlidersHorizontal, Sparkles, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { z } from "zod";
+import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
   itemPoster,
+  optimizePosterUrl,
   itemDate,
   formatDate,
   splitGenres,
@@ -15,87 +17,135 @@ import AdBanner from "@/components/AdBanner";
 import { useState, useMemo } from "react";
 
 const BASE_URL = "https://pixelpoplk.pages.dev";
+const PAGE_SIZE = 24;
 
-async function fetchLatestMovies(): Promise<Subtitle[]> {
-  // Fetch the complete catalogue; one fixed LIMIT silently hid older titles.
-  // Keep the ordering stable so offset pagination cannot skip tied timestamps.
-  const pageSize = 1000;
-  const allRows: Subtitle[] = [];
+const moviesSearchSchema = z.object({
+  page: z.coerce.number().int().min(1).optional().catch(1),
+  genre: z.string().optional().catch(undefined),
+});
 
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabase
-      .from(SUBTITLES_TABLE)
-      .select(SAFE_SUBTITLE_COLUMNS)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + pageSize - 1);
+type MoviesPageData = {
+  items: Subtitle[];
+  total: number;
+  page: number;
+  genre: string;
+  usedFallback?: boolean;
+};
 
-    if (error) throw error;
-    const page = (data ?? []) as Subtitle[];
-    allRows.push(...page);
-    if (page.length < pageSize) break;
+async function fetchMoviesPage(genre: string | null = null, offset = 0, page = 1): Promise<MoviesPageData> {
+  const cleanGenre = genre && genre !== "All" ? genre : null;
+  const { data, error } = await supabase.rpc("get_catalog_movies_page", {
+    p_genre: cleanGenre,
+    p_limit: PAGE_SIZE,
+    p_offset: offset,
+  });
+
+  if (!error && data && typeof data === "object") {
+    const payload = data as { items?: Subtitle[]; total?: number };
+    return {
+      items: Array.isArray(payload.items) ? payload.items : [],
+      total: Number(payload.total ?? 0),
+      page,
+      genre: cleanGenre ?? "All",
+    };
   }
 
-  return allRows;
+  // Bounded fallback until aluth supabase/egress_optimization.sql is executed.
+  let query = supabase
+    .from(SUBTITLES_TABLE)
+    .select(LIST_SUBTITLE_COLUMNS)
+    .is("season", null)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + PAGE_SIZE - 1);
+
+  if (cleanGenre) {
+    query = query.ilike("genre", `%${cleanGenre}%`);
+  }
+
+  const fallback = await query;
+  if (fallback.error) throw fallback.error;
+  const rows = (fallback.data ?? []) as Subtitle[];
+  return {
+    items: rows,
+    total: offset + rows.length + (rows.length === PAGE_SIZE ? PAGE_SIZE : 0),
+    page,
+    genre: cleanGenre ?? "All",
+    usedFallback: true,
+  };
 }
 
 export const Route = createFileRoute("/movies")({
-  loader: async () => fetchLatestMovies(),
+  validateSearch: (search) => moviesSearchSchema.parse(search),
+  loaderDeps: ({ search }) => ({
+    page: Math.max(1, search.page ?? 1),
+    genre: search.genre ?? "All",
+  }),
+  loader: async ({ deps }) => fetchMoviesPage(deps.genre, (deps.page - 1) * PAGE_SIZE, deps.page),
   // Reuse this catalogue response during client-side navigation for five minutes.
   staleTime: 5 * 60 * 1000,
-  head: () => ({
-    meta: [
-      { title: "Sinhala Subtitles for Movies | Free Download | PixelPopLK" },
-      {
-        name: "description",
-        content:
-          "Browse and download high-quality Sinhala subtitles for the latest Hollywood, Bollywood, and international movies. Fast, verified, and free on PixelPopLK.",
-      },
-      { name: "robots", content: "index, follow" },
-      { property: "og:title", content: "Sinhala Subtitles for Movies | PixelPopLK" },
-      {
-        property: "og:description",
-        content:
-          "Browse and download high-quality Sinhala subtitles for the latest Hollywood, Bollywood, and international movies. Fast, verified, and free on PixelPopLK.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: `${BASE_URL}/movies` },
-      { property: "og:site_name", content: "PixelPopLK" },
-      { property: "og:image", content: `${BASE_URL}/og-banner.png` },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Sinhala Subtitles for Movies | PixelPopLK" },
-      {
-        name: "twitter:description",
-        content: "Browse and download high-quality Sinhala subtitles for movies on PixelPopLK.",
-      },
-      { name: "twitter:image", content: `${BASE_URL}/og-banner.png` },
-    ],
-    links: [{ rel: "canonical", href: `${BASE_URL}/movies` }],
-  }),
+  head: ({ match }) => {
+    const page = Math.max(1, match.search.page ?? 1);
+    const pageSuffix = page > 1 ? ` - Page ${page}` : "";
+    const canonicalUrl = page > 1 ? `${BASE_URL}/movies?page=${page}` : `${BASE_URL}/movies`;
+    return {
+      meta: [
+        { title: `Sinhala Subtitles for Movies${pageSuffix} | Free Download | PixelPopLK` },
+        {
+          name: "description",
+          content:
+            "Browse and download high-quality Sinhala subtitles for the latest Hollywood, Bollywood, and international movies. Fast, verified, and free on PixelPopLK.",
+        },
+        { name: "robots", content: match.search.genre ? "noindex, follow" : "index, follow" },
+        { property: "og:title", content: `Sinhala Subtitles for Movies${pageSuffix} | PixelPopLK` },
+        {
+          property: "og:description",
+          content:
+            "Browse and download high-quality Sinhala subtitles for the latest Hollywood, Bollywood, and international movies. Fast, verified, and free on PixelPopLK.",
+        },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:site_name", content: "PixelPopLK" },
+        { property: "og:image", content: `${BASE_URL}/og-banner.png` },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: `Sinhala Subtitles for Movies${pageSuffix} | PixelPopLK` },
+        {
+          name: "twitter:description",
+          content: "Browse and download high-quality Sinhala subtitles for movies on PixelPopLK.",
+        },
+        { name: "twitter:image", content: `${BASE_URL}/og-banner.png` },
+      ],
+      links: [{ rel: "canonical", href: canonicalUrl }],
+    };
+  },
   component: MoviesPage,
 });
 
 const GENRES = ["All", "Action", "Sci-Fi", "Horror", "Thriller", "Comedy", "Drama", "Animation"];
 
 function MoviesPage() {
-  const data = Route.useLoaderData();
-  const [selectedGenre, setSelectedGenre] = useState("All");
-  const [visibleCount, setVisibleCount] = useState(24);
-
-  const allMovies = useMemo(() => {
-    return buildGridItems(data ?? []).filter((it) => it.kind === "movie");
-  }, [data]);
+  const initialData = Route.useLoaderData();
+  const navigate = useNavigate({ from: "/movies" });
+  const currentPage = initialData?.page ?? 1;
+  const selectedGenre = initialData?.genre ?? "All";
+  const rows = initialData?.items ?? [];
+  const totalCount = initialData?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const filteredMovies = useMemo(() => {
-    if (selectedGenre === "All") return allMovies;
-    const target = selectedGenre.toLowerCase();
-    return allMovies.filter((it) => {
-      const gList = splitGenres((it as any).sub?.genre).map((g) => g.toLowerCase());
-      return gList.some((g) => g === target || g.includes(target));
+    return buildGridItems(rows).filter((it) => it.kind === "movie");
+  }, [rows]);
+
+  const handleGenreChange = (genre: string) => {
+    navigate({
+      search: {
+        genre: genre === "All" ? undefined : genre,
+        page: undefined,
+      },
     });
-  }, [allMovies, selectedGenre]);
+  };
 
   const itemListSchema = {
     "@context": "https://schema.org",
@@ -168,7 +218,7 @@ function MoviesPage() {
             Synced for BluRay, WEB-DL, and HDRip releases. Instant free download with zero wait time.
           </p>
           <p className="text-xs text-muted-foreground mt-2 font-medium">
-            Showing {filteredMovies.length} movie subtitle{filteredMovies.length !== 1 ? "s" : ""}
+            Showing {filteredMovies.length} of {Math.max(totalCount, filteredMovies.length)} movie subtitle{Math.max(totalCount, filteredMovies.length) !== 1 ? "s" : ""}
           </p>
         </div>
 
@@ -181,7 +231,7 @@ function MoviesPage() {
               <button
                 key={g}
                 type="button"
-                onClick={() => { setSelectedGenre(g); setVisibleCount(24); }}
+                onClick={() => void handleGenreChange(g)}
                 className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                   active
                     ? "bg-gradient-primary text-primary-foreground border-transparent shadow-glow"
@@ -209,26 +259,51 @@ function MoviesPage() {
             <Film className="w-12 h-12 mx-auto mb-3 opacity-40" />
             <p className="text-base font-semibold">No movie subtitles found in this category.</p>
             <button
-              onClick={() => setSelectedGenre("All")}
+              onClick={() => handleGenreChange("All")}
               className="mt-3 text-xs text-primary underline cursor-pointer"
             >
               Reset filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3.5 sm:gap-4 items-stretch">
-            {filteredMovies.slice(0, visibleCount).map((it) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 items-stretch">
+            {filteredMovies.map((it) => (
               <MovieCard key={it.key} item={it as Extract<GridItem, { kind: "movie" }>} />
             ))}
           </div>
         )}
-        {filteredMovies.length > visibleCount && (
-          <div className="mt-8 flex justify-center">
-            <button type="button" onClick={() => setVisibleCount((count) => count + 24)}
-              className="rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold hover:border-primary/50 hover:text-primary transition">
-              Load More Movies ({filteredMovies.length - visibleCount} remaining)
-            </button>
-          </div>
+        {totalPages > 1 && (
+          <nav aria-label="Movies pagination" className="mt-8 flex items-center justify-center gap-3 flex-wrap">
+            {currentPage > 1 && (
+              <Link
+                to="/movies"
+                search={{
+                  page: currentPage - 1 > 1 ? currentPage - 1 : undefined,
+                  genre: selectedGenre === "All" ? undefined : selectedGenre,
+                }}
+                rel="prev"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs sm:text-sm font-semibold hover:border-primary/50 hover:text-primary transition"
+              >
+                <ChevronLeft className="w-4 h-4" /> Previous
+              </Link>
+            )}
+            <span className="text-xs sm:text-sm font-medium text-muted-foreground px-2">
+              Page {currentPage} of {totalPages}
+            </span>
+            {currentPage < totalPages && (
+              <Link
+                to="/movies"
+                search={{
+                  page: currentPage + 1,
+                  genre: selectedGenre === "All" ? undefined : selectedGenre,
+                }}
+                rel="next"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs sm:text-sm font-semibold hover:border-primary/50 hover:text-primary transition"
+              >
+                Next <ChevronRight className="w-4 h-4" />
+              </Link>
+            )}
+          </nav>
         )}
 
         {/* Rich SEO Content / Helpful Guide */}
@@ -269,19 +344,19 @@ function MovieCard({ item }: { item: Extract<GridItem, { kind: "movie" }> }) {
     <Link
       to="/content/$id"
       params={{ id: String(item.id) }}
-      className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border hover:border-primary/40 transition shadow-card hover:shadow-glow w-full cursor-pointer"
+      className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border/80 hover:border-primary/50 transition-all duration-300 shadow-card hover:shadow-glow hover:-translate-y-1 w-full cursor-pointer"
       title={`${title} Sinhala Subtitle Download`}
     >
       <div className="relative aspect-[2/3] w-full bg-muted overflow-hidden shrink-0">
         {poster ? (
           <img
-            src={poster}
+            src={optimizePosterUrl(poster, 342)}
             alt={`${title} Sinhala Subtitle Poster`}
             width={300}
             height={450}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = "none";
             }}
@@ -291,39 +366,34 @@ function MovieCard({ item }: { item: Extract<GridItem, { kind: "movie" }> }) {
             <Film className="w-10 h-10" />
           </div>
         )}
-        <div className="absolute top-2 left-2">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-background/80 backdrop-blur text-[10px] font-semibold uppercase tracking-wide">
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
+        <div className="absolute top-2.5 left-2.5">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 text-white backdrop-blur-md border border-white/10 text-[10px] font-semibold uppercase tracking-wide">
             <Film className="w-3 h-3 text-primary" /> Movie
           </span>
         </div>
-        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-            <Download className="w-3.5 h-3.5 text-primary" /> Download Subtitle
+        {item.sub.rating && (
+          <div className="absolute bottom-2.5 left-2.5">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 text-amber-300 backdrop-blur-md border border-amber-400/20 text-[10px] font-bold">
+              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" /> {item.sub.rating}
+            </span>
           </div>
-        </div>
+        )}
       </div>
       <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
-        <div className="h-[2.75rem] overflow-hidden">
-          <h3 className="text-sm font-semibold line-clamp-2 leading-snug group-hover:text-primary transition">
+        <div className="h-[2.65rem] overflow-hidden">
+          <h3 className="text-sm font-semibold line-clamp-2 leading-snug group-hover:text-primary transition-colors">
             {title}
           </h3>
         </div>
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
-          {item.sub.year && (
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" /> {item.sub.year}
-            </span>
-          )}
-          {item.sub.rating && (
-            <span className="flex items-center gap-1 font-semibold text-foreground">
-              <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" /> {item.sub.rating}
+        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground shrink-0">
+          <span className="truncate">{item.sub.year ?? formatDate(itemDate(item))}</span>
+          {genres.length > 0 && (
+            <span className="px-1.5 py-0.5 rounded bg-muted/80 text-[10px] font-medium truncate max-w-[90px]">
+              {genres[0]}
             </span>
           )}
         </div>
-        {genres.length > 0 && (
-          <p className="text-[10px] text-muted-foreground/70 truncate">{genres.slice(0, 2).join(", ")}</p>
-        )}
-        <p className="text-[10px] text-muted-foreground shrink-0">{formatDate(itemDate(item))}</p>
       </div>
     </Link>
   );

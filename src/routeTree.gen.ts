@@ -9,42 +9,24 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as LatestRouteImport } from './routes/latest'
-import { Route as ManageAdminRouteImport } from './routes/manage-admin'
-import { Route as MoviesRouteImport } from './routes/movies'
-import { Route as SearchRouteImport } from './routes/search'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TvSeriesRouteImport } from './routes/tv-series'
-import { Route as ApiDownloadLinkRouteImport } from './routes/api.download-link'
-import { Route as ApiOgRouteImport } from './routes/api.og'
-import { Route as ContentIdRouteImport } from './routes/content.$id'
-import { Route as EpisodeIdRouteImport } from './routes/episode.$id'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as MoviesRouteImport } from './routes/movies'
+import { Route as ManageAdminRouteImport } from './routes/manage-admin'
+import { Route as LatestRouteImport } from './routes/latest'
+import { Route as VerifyAdRouteImport } from './routes/VerifyAd'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as GenresGenreRouteImport } from './routes/genres.$genre'
+import { Route as EpisodeIdRouteImport } from './routes/episode.$id'
+import { Route as ContentIdRouteImport } from './routes/content.$id'
+import { Route as ApiOgRouteImport } from './routes/api.og'
+import { Route as ApiDownloadLinkRouteImport } from './routes/api.download-link'
+import { Route as ApiAdvertisingRequestRouteImport } from './routes/api.advertising-request'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LatestRoute = LatestRouteImport.update({
-  id: '/latest',
-  path: '/latest',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ManageAdminRoute = ManageAdminRouteImport.update({
-  id: '/manage-admin',
-  path: '/manage-admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MoviesRoute = MoviesRouteImport.update({
-  id: '/movies',
-  path: '/movies',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
+const TvSeriesRoute = TvSeriesRouteImport.update({
+  id: '/tv-series',
+  path: '/tv-series',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -52,29 +34,34 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TvSeriesRoute = TvSeriesRouteImport.update({
-  id: '/tv-series',
-  path: '/tv-series',
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiDownloadLinkRoute = ApiDownloadLinkRouteImport.update({
-  id: '/api/download-link',
-  path: '/api/download-link',
+const MoviesRoute = MoviesRouteImport.update({
+  id: '/movies',
+  path: '/movies',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiOgRoute = ApiOgRouteImport.update({
-  id: '/api/og',
-  path: '/api/og',
+const ManageAdminRoute = ManageAdminRouteImport.update({
+  id: '/manage-admin',
+  path: '/manage-admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ContentIdRoute = ContentIdRouteImport.update({
-  id: '/content/$id',
-  path: '/content/$id',
+const LatestRoute = LatestRouteImport.update({
+  id: '/latest',
+  path: '/latest',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EpisodeIdRoute = EpisodeIdRouteImport.update({
-  id: '/episode/$id',
-  path: '/episode/$id',
+const VerifyAdRoute = VerifyAdRouteImport.update({
+  id: '/VerifyAd',
+  path: '/VerifyAd',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GenresGenreRoute = GenresGenreRouteImport.update({
@@ -82,15 +69,42 @@ const GenresGenreRoute = GenresGenreRouteImport.update({
   path: '/genres/$genre',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EpisodeIdRoute = EpisodeIdRouteImport.update({
+  id: '/episode/$id',
+  path: '/episode/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContentIdRoute = ContentIdRouteImport.update({
+  id: '/content/$id',
+  path: '/content/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOgRoute = ApiOgRouteImport.update({
+  id: '/api/og',
+  path: '/api/og',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDownloadLinkRoute = ApiDownloadLinkRouteImport.update({
+  id: '/api/download-link',
+  path: '/api/download-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdvertisingRequestRoute = ApiAdvertisingRequestRouteImport.update({
+  id: '/api/advertising-request',
+  path: '/api/advertising-request',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/VerifyAd': typeof VerifyAdRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
+  '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
@@ -99,12 +113,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/VerifyAd': typeof VerifyAdRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
+  '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
@@ -114,12 +130,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/VerifyAd': typeof VerifyAdRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
+  '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
@@ -130,12 +148,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/VerifyAd'
     | '/latest'
     | '/manage-admin'
     | '/movies'
     | '/search'
     | '/sitemap.xml'
     | '/tv-series'
+    | '/api/advertising-request'
     | '/api/download-link'
     | '/api/og'
     | '/content/$id'
@@ -144,12 +164,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/VerifyAd'
     | '/latest'
     | '/manage-admin'
     | '/movies'
     | '/search'
     | '/sitemap.xml'
     | '/tv-series'
+    | '/api/advertising-request'
     | '/api/download-link'
     | '/api/og'
     | '/content/$id'
@@ -158,12 +180,14 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/VerifyAd'
     | '/latest'
     | '/manage-admin'
     | '/movies'
     | '/search'
     | '/sitemap.xml'
     | '/tv-series'
+    | '/api/advertising-request'
     | '/api/download-link'
     | '/api/og'
     | '/content/$id'
@@ -173,12 +197,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  VerifyAdRoute: typeof VerifyAdRoute
   LatestRoute: typeof LatestRoute
   ManageAdminRoute: typeof ManageAdminRoute
   MoviesRoute: typeof MoviesRoute
   SearchRoute: typeof SearchRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TvSeriesRoute: typeof TvSeriesRoute
+  ApiAdvertisingRequestRoute: typeof ApiAdvertisingRequestRoute
   ApiDownloadLinkRoute: typeof ApiDownloadLinkRoute
   ApiOgRoute: typeof ApiOgRoute
   ContentIdRoute: typeof ContentIdRoute
@@ -188,39 +214,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/latest': {
-      id: '/latest'
-      path: '/latest'
-      fullPath: '/latest'
-      preLoaderRoute: typeof LatestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/manage-admin': {
-      id: '/manage-admin'
-      path: '/manage-admin'
-      fullPath: '/manage-admin'
-      preLoaderRoute: typeof ManageAdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/movies': {
-      id: '/movies'
-      path: '/movies'
-      fullPath: '/movies'
-      preLoaderRoute: typeof MoviesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
+    '/tv-series': {
+      id: '/tv-series'
+      path: '/tv-series'
+      fullPath: '/tv-series'
+      preLoaderRoute: typeof TvSeriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -230,39 +228,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tv-series': {
-      id: '/tv-series'
-      path: '/tv-series'
-      fullPath: '/tv-series'
-      preLoaderRoute: typeof TvSeriesRouteImport
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/download-link': {
-      id: '/api/download-link'
-      path: '/api/download-link'
-      fullPath: '/api/download-link'
-      preLoaderRoute: typeof ApiDownloadLinkRouteImport
+    '/movies': {
+      id: '/movies'
+      path: '/movies'
+      fullPath: '/movies'
+      preLoaderRoute: typeof MoviesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/og': {
-      id: '/api/og'
-      path: '/api/og'
-      fullPath: '/api/og'
-      preLoaderRoute: typeof ApiOgRouteImport
+    '/manage-admin': {
+      id: '/manage-admin'
+      path: '/manage-admin'
+      fullPath: '/manage-admin'
+      preLoaderRoute: typeof ManageAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/content/$id': {
-      id: '/content/$id'
-      path: '/content/$id'
-      fullPath: '/content/$id'
-      preLoaderRoute: typeof ContentIdRouteImport
+    '/latest': {
+      id: '/latest'
+      path: '/latest'
+      fullPath: '/latest'
+      preLoaderRoute: typeof LatestRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/episode/$id': {
-      id: '/episode/$id'
-      path: '/episode/$id'
-      fullPath: '/episode/$id'
-      preLoaderRoute: typeof EpisodeIdRouteImport
+    '/VerifyAd': {
+      id: '/VerifyAd'
+      path: '/VerifyAd'
+      fullPath: '/VerifyAd'
+      preLoaderRoute: typeof VerifyAdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/genres/$genre': {
@@ -272,17 +277,54 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GenresGenreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/episode/$id': {
+      id: '/episode/$id'
+      path: '/episode/$id'
+      fullPath: '/episode/$id'
+      preLoaderRoute: typeof EpisodeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/content/$id': {
+      id: '/content/$id'
+      path: '/content/$id'
+      fullPath: '/content/$id'
+      preLoaderRoute: typeof ContentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/og': {
+      id: '/api/og'
+      path: '/api/og'
+      fullPath: '/api/og'
+      preLoaderRoute: typeof ApiOgRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/download-link': {
+      id: '/api/download-link'
+      path: '/api/download-link'
+      fullPath: '/api/download-link'
+      preLoaderRoute: typeof ApiDownloadLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/advertising-request': {
+      id: '/api/advertising-request'
+      path: '/api/advertising-request'
+      fullPath: '/api/advertising-request'
+      preLoaderRoute: typeof ApiAdvertisingRequestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  VerifyAdRoute: VerifyAdRoute,
   LatestRoute: LatestRoute,
   ManageAdminRoute: ManageAdminRoute,
   MoviesRoute: MoviesRoute,
   SearchRoute: SearchRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TvSeriesRoute: TvSeriesRoute,
+  ApiAdvertisingRequestRoute: ApiAdvertisingRequestRoute,
   ApiDownloadLinkRoute: ApiDownloadLinkRoute,
   ApiOgRoute: ApiOgRoute,
   ContentIdRoute: ContentIdRoute,

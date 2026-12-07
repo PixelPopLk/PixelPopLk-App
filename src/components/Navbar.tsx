@@ -121,18 +121,21 @@ export function Navbar({
           <nav className="hidden lg:flex items-center gap-1 ml-2" aria-label="Main Navigation">
             <Link
               to="/movies"
+              activeProps={{ className: "bg-primary/15 text-primary" }}
               className="px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition"
             >
               Movies
             </Link>
             <Link
               to="/tv-series"
+              activeProps={{ className: "bg-primary/15 text-primary" }}
               className="px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition"
             >
               TV Series
             </Link>
             <Link
               to="/latest"
+              activeProps={{ className: "bg-primary/15 text-primary" }}
               className="px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition"
             >
               Latest

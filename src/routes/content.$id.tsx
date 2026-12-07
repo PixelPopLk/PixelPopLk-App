@@ -35,6 +35,7 @@ import { FacebookIcon, TelegramIcon } from "@/components/SocialIcons";
 import {
   supabase,
   SUBTITLES_TABLE,
+  LIST_SUBTITLE_COLUMNS,
   type Subtitle,
 } from "@/integrations/supabase/client";
 import {
@@ -644,17 +645,16 @@ function Hero({
             decoding="async"
             className="w-full h-full object-cover blur-lg scale-110"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/90 to-white/95 dark:from-black/60 dark:via-black/85 dark:to-black/95" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/65 via-background/85 to-background/95" />
         </div>
       )}
       <div className="relative grid md:grid-cols-[320px_1fr] gap-0 w-full min-w-0">
         <div className="p-4 sm:p-6 md:p-8 md:pr-0 min-w-0">
-          <div className="relative aspect-[2/3] rounded-2xl overflow-hidden border border-border shadow-card bg-muted max-w-[280px] sm:max-w-none mx-auto md:mx-0">
+          <div className="relative aspect-[2/3] rounded-2xl overflow-hidden border border-border shadow-card bg-muted max-w-[240px] sm:max-w-[280px] md:max-w-none mx-auto md:mx-0">
             {poster ? (
               <img
                 src={poster}
                 alt={title}
-                // @ts-expect-error - fetchPriority attribute
                 fetchPriority="high"
                 decoding="async"
                 className="absolute inset-0 w-full h-full object-cover"
@@ -1019,10 +1019,11 @@ function RelatedContentSection({ currentItem }: { currentItem: GridItem }) {
 
   const { data: relatedItems, isLoading } = useQuery({
     queryKey: ["related-content", currentItem.id, currentItem.kind],
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       let query = supabase
         .from(SUBTITLES_TABLE)
-        .select(SAFE_COLUMNS)
+        .select(LIST_SUBTITLE_COLUMNS)
         .order("created_at", { ascending: false });
 
       if (isMovie) {
@@ -1034,7 +1035,7 @@ function RelatedContentSection({ currentItem }: { currentItem: GridItem }) {
       const { data, error } = await query;
       if (error) throw error;
 
-      const items = buildGridItems(data ?? []);
+      const items = buildGridItems((data ?? []) as unknown as Subtitle[]);
       return items
         .filter((it) => String(it.id) !== String(currentItem.id))
         .slice(0, 6);
@@ -1167,12 +1168,14 @@ function CommentsSection({ subtitleId }: { subtitleId: string }) {
 
   const { data: comments, refetch } = useQuery({
     queryKey: ["comments", subtitleId],
+    staleTime: 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("subtitle_comments")
         .select("*")
         .eq("subtitle_id", Number(subtitleId) as any)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(50);
       if (error) throw error;
       return data ?? [];
     },
@@ -1206,11 +1209,15 @@ function CommentsSection({ subtitleId }: { subtitleId: string }) {
       return;
     }
 
+    const cleanAuthor = authorName.trim().slice(0, 60);
+    const cleanComment = commentText.trim().slice(0, 1000);
+    if (!cleanAuthor || !cleanComment) return;
+
     setSubmitting(true);
     const { error = null } = await supabase.from("subtitle_comments").insert({
       subtitle_id: Number(subtitleId) as any,
-      author_name: authorName.trim(),
-      comment_text: commentText.trim(),
+      author_name: cleanAuthor,
+      comment_text: cleanComment,
     });
 
     setSubmitting(false);

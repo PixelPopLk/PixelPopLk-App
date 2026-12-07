@@ -14,7 +14,7 @@ import { TelegramIcon, FacebookIcon } from "./SocialIcons";
 const MONETAG_URL = "https://acorntar.com/fncjyve9?key=a347a729277e7dcc5e07924adff80652";
 const ADSTERRA_URL = "https://acorntar.com/b795sywmp?key=20b07ce2b76b7238eae7acf49dd3a534";
 
-const AD_COOLDOWN_MS = 5000; // තත්පර 5ක Cooldown කාලය (5,000 ms)
+const AD_COOLDOWN_MS = 60_000; // තත්පර 60ක Cooldown කාලය (better UX + higher session retention)
 const LAST_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
 const getRandomAdUrl = () => (Math.random() < 0.5 ? MONETAG_URL : ADSTERRA_URL);

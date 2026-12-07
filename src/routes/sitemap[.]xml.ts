@@ -109,8 +109,23 @@ export const Route = createFileRoute("/sitemap.xml")({
         const showEpisodesMap = new Map<string, any[]>();
         const episodeEntries: any[] = [];
         const movieEntries: any[] = [];
+        const activeGenres = new Set<string>();
 
         for (const sub of subtitles ?? []) {
+          // Track which core genres actually exist so we never publish 404 genre URLs.
+          if (sub.genre) {
+            const lowerGenre = String(sub.genre).toLowerCase();
+            for (const g of CORE_GENRES) {
+              const normalized = g.replace(/-/g, " ");
+              if (
+                lowerGenre.includes(g) ||
+                lowerGenre.includes(normalized) ||
+                (g === "sci-fi" && lowerGenre.includes("scifi"))
+              ) {
+                activeGenres.add(g);
+              }
+            }
+          }
           // Only publish concrete database IDs, never route-template placeholders.
           const numericId = Number(sub.id);
           if (!Number.isSafeInteger(numericId) || numericId <= 0) continue;
@@ -229,7 +244,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           xml += `  </url>\n`;
         }
 
-        for (const g of CORE_GENRES) {
+        for (const g of CORE_GENRES.filter((genre) => activeGenres.has(genre))) {
           xml += `  <url>\n`;
           xml += `    <loc>${BASE_URL}/genres/${g}</loc>\n`;
           xml += `    <changefreq>weekly</changefreq>\n`;
@@ -287,7 +302,8 @@ export const Route = createFileRoute("/sitemap.xml")({
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=3600, s-maxage=3600",
+            "Cache-Control": "public, max-age=21600, s-maxage=21600, stale-while-revalidate=86400",
+            "CDN-Cache-Control": "public, max-age=21600, s-maxage=21600, stale-while-revalidate=86400",
           },
         });
       },

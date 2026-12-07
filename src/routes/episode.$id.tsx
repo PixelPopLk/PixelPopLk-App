@@ -518,17 +518,16 @@ function EpisodePage() {
                   decoding="async"
                   className="w-full h-full object-cover blur-lg scale-110"
                 />
-                <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/90 to-white/95 dark:from-black/60 dark:via-black/85 dark:to-black/95" />
+                <div className="absolute inset-0 bg-gradient-to-b from-background/65 via-background/85 to-background/95" />
               </div>
             )}
             <div className="relative grid md:grid-cols-[320px_1fr] gap-0">
-              <div className="p-6 md:p-8 md:pr-0">
-                <div className="relative aspect-[2/3] rounded-2xl overflow-hidden border border-border shadow-card bg-muted">
+              <div className="p-4 sm:p-6 md:p-8 md:pr-0">
+                <div className="relative aspect-[2/3] rounded-2xl overflow-hidden border border-border shadow-card bg-muted max-w-[240px] sm:max-w-[280px] md:max-w-none mx-auto md:mx-0">
                   {poster && (
                     <img
                       src={poster}
                       alt={ep.title}
-                      // @ts-expect-error - fetchPriority attribute
                       fetchPriority="high"
                       decoding="async"
                       className="absolute inset-0 w-full h-full object-cover"

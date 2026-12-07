@@ -20,6 +20,7 @@ import {
   Bookmark,
   BookmarkCheck,
   History,
+  Star,
 } from "lucide-react";
 import { z } from "zod";
 
@@ -608,23 +609,24 @@ function HomePage() {
         </section>
       )}
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="flex items-end justify-between mb-4 flex-wrap gap-4">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Browse <span className="text-gradient">Subtitles</span>
-            </h2>
-            <p className="text-muted-foreground text-sm mt-1">
-              {isLoading ? "Loading…" : `${filtered.length} result${filtered.length === 1 ? "" : "s"}`}
-              {query && ` for "${query}"`}
-            </p>
-          </div>
-          
-          <div className="flex flex-wrap items-center gap-2" data-no-ad="true">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold shrink-0">
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              Filters
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="rounded-3xl border border-border/80 bg-card/70 backdrop-blur-md p-4 sm:p-5 shadow-card">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Browse <span className="text-gradient">Subtitles</span>
+              </h2>
+              <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">
+                {isLoading ? "Loading…" : `${filtered.length} result${filtered.length === 1 ? "" : "s"}`}
+                {query && ` for "${query}"`}
+              </p>
             </div>
+            
+            <div className="flex flex-wrap items-center gap-2" data-no-ad="true">
+              <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground font-semibold shrink-0 mr-1">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-primary" />
+                Filters
+              </div>
             <FilterSelect
               id="filter-year"
               value={yearFilter}
@@ -688,10 +690,11 @@ function HomePage() {
                 <X className="w-3 h-3" /> Reset
               </button>
             )}
+            </div>
           </div>
-        </div>
 
-        <FilterTabs active={activeCategory} onChange={handleCategoryChange} />
+          <FilterTabs active={activeCategory} onChange={handleCategoryChange} />
+        </div>
 
         {/* 🟢 High CTR Banner 300x250 */}
         <div className="my-6">
@@ -952,79 +955,124 @@ function Hero({
   const tv = current.kind === "series";
   const next = () => setSlide((s) => (s + 1) % featured.length);
   const prev = () => setSlide((s) => (s - 1 + featured.length) % featured.length);
+  const heroRating = getItemRating(current);
+  const heroYear = getItemYear(current);
+  const heroGenres = itemGenres(current).slice(0, 3);
+  const heroDesc = current.kind === "movie" ? current.sub?.description : current.episodes?.[0]?.description;
 
   return (
-    <section className="bg-hero">
+    <section className="bg-hero border-b border-border/50">
       <h1 className="sr-only">Sinhala subtitles for movies and TV series</h1>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12">
-        <div className="flex items-center gap-2 mb-5">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-semibold">
-            <Sparkles className="w-3.5 h-3.5" /> Trending Now
-          </span>
-          <span className="text-xs text-muted-foreground">Sinhala Subtitles</span>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10">
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/15 border border-primary/25 text-primary text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5" /> Trending Now
+            </span>
+            <span className="text-xs font-medium text-muted-foreground hidden xs:inline">Latest Sinhala Subtitles</span>
+          </div>
+          {featured.length > 1 && (
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              {slide + 1} / {featured.length}
+            </span>
+          )}
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border border-border shadow-card">
+        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-950 shadow-2xl">
           <div
               key={current.key}
-              className="relative h-[360px] sm:h-[440px] animate-[heroFade_0.6s_ease-out]"
+              className="relative min-h-[380px] sm:min-h-[430px] animate-[heroFade_0.5s_ease-out]"
             >
-              <link
-                rel="preload"
-                as="image"
-                href={optimizePosterUrl(itemPoster(current), 480)}
-                imageSrcSet={`${optimizePosterUrl(itemPoster(current), 480)} 480w, ${optimizePosterUrl(itemPoster(current), 780)} 780w, ${optimizePosterUrl(itemPoster(current), 1280)} 1280w`}
-                imageSizes="100vw"
-                fetchPriority="high"
-              />
               <img
                 src={optimizePosterUrl(itemPoster(current), 780)}
-                srcSet={`${optimizePosterUrl(itemPoster(current), 480)} 480w, ${optimizePosterUrl(itemPoster(current), 780)} 780w, ${optimizePosterUrl(itemPoster(current), 1280)} 1280w`}
-                alt={itemTitle(current)}
+                alt=""
+                aria-hidden="true"
                 loading={slide === 0 ? "eager" : "lazy"}
-                // @ts-expect-error - fetchPriority attribute
                 fetchPriority={slide === 0 ? "high" : "low"}
-                sizes="100vw"
                 decoding="async"
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-50"
                 onError={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = "0")}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-black/10" />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/50" />
+              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-zinc-950/40" />
 
-              <div className="relative h-full flex items-end sm:items-center">
-                <div className="p-6 sm:p-10 max-w-2xl">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/25 text-white text-xs font-semibold backdrop-blur-sm border border-white/10">
-                    {tv ? <Tv className="w-3 h-3 text-primary" /> : <Film className="w-3 h-3 text-primary" />}
-                    {tv ? "TV Series" : "Movie"}
-                  </span>
-                  <h2 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white drop-shadow-md">
+              <div className="relative h-full max-w-6xl mx-auto px-6 sm:px-10 lg:px-14 py-8 sm:py-10 flex items-center justify-between gap-8">
+                <div className="max-w-xl flex-1 pb-6 md:pb-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-white text-xs font-semibold backdrop-blur-md border border-white/15">
+                      {tv ? <Tv className="w-3.5 h-3.5 text-cyan-400" /> : <Film className="w-3.5 h-3.5 text-primary" />}
+                      {tv ? "TV Series" : "Movie"}
+                    </span>
+                    {heroRating !== null && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-400/25">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        {heroRating.toFixed(1)}
+                      </span>
+                    )}
+                    {heroYear && (
+                      <span className="px-2.5 py-1 rounded-lg bg-white/10 text-zinc-200 text-xs font-semibold border border-white/10">
+                        {heroYear}
+                      </span>
+                    )}
+                    {heroGenres.map((g) => (
+                      <span key={g} className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-white/5 text-zinc-300 text-xs border border-white/10">
+                        {g}
+                      </span>
+                    ))}
+                  </div>
+
+                  <h2 className="mt-4 text-2xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-[1.12] text-white drop-shadow-md">
                     {itemTitle(current)}
                   </h2>
-                  <p className="mt-2 text-sm text-zinc-300 flex items-center gap-2">
+
+                  {heroDesc ? (
+                    <p className="mt-3 text-sm text-zinc-300/90 line-clamp-2 leading-relaxed max-w-lg">
+                      {heroDesc}
+                    </p>
+                  ) : null}
+
+                  <p className="mt-3 text-xs text-zinc-400 flex items-center gap-2">
                     <Calendar className="w-3.5 h-3.5 text-primary" />
                     {tv
                       ? `${current.episodes.length} episode${current.episodes.length === 1 ? "" : "s"} · Updated `
                       : "Released "}
                     {formatDate(itemDate(current))}
                   </p>
-                  <div className="mt-5 flex gap-3">
+
+                  <div className="mt-6 flex flex-wrap gap-3">
                     <Link
                       to="/content/$id"
                       params={{ id: String(current.id) }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-primary text-primary-foreground font-semibold text-sm shadow-glow hover:opacity-95 transition cursor-pointer"
+                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-primary text-primary-foreground font-semibold text-sm shadow-glow hover:opacity-95 hover:-translate-y-0.5 transition cursor-pointer"
                     >
                       <Download className="w-4 h-4" /> {tv ? "View Episodes" : "Get Subtitle"}
                     </Link>
                     <Link
                       to="/content/$id"
                       params={{ id: String(current.id) }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-border bg-card/60 backdrop-blur text-sm font-medium hover:bg-card transition cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md text-sm font-medium hover:bg-white/20 transition cursor-pointer"
                     >
                       Details
                     </Link>
                   </div>
                 </div>
+
+                {itemPoster(current) && (
+                  <Link
+                    to="/content/$id"
+                    params={{ id: String(current.id) }}
+                    className="hidden md:block shrink-0 w-48 lg:w-56 aspect-[2/3] rounded-2xl overflow-hidden border border-white/20 shadow-2xl ring-1 ring-white/10 hover:scale-[1.03] transition-transform duration-300"
+                  >
+                    <img
+                      src={optimizePosterUrl(itemPoster(current), 500)}
+                      alt={itemTitle(current)}
+                      loading={slide === 0 ? "eager" : "lazy"}
+                      fetchPriority={slide === 0 ? "high" : "low"}
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  </Link>
+                )}
               </div>
           </div>
 
@@ -1034,7 +1082,7 @@ function Hero({
                 type="button"
                 onClick={prev}
                 aria-label="Previous"
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-background/60 backdrop-blur border border-border hover:bg-background grid place-items-center transition"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/55 text-white backdrop-blur-md border border-white/20 hover:bg-black/80 grid place-items-center transition cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -1042,20 +1090,20 @@ function Hero({
                 type="button"
                 onClick={next}
                 aria-label="Next"
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-background/60 backdrop-blur border border-border hover:bg-background grid place-items-center transition"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/55 text-white backdrop-blur-md border border-white/20 hover:bg-black/80 grid place-items-center transition cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
 
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
                 {featured.map((_, i) => (
                   <button
                     key={i}
                     type="button"
                     onClick={() => setSlide(i)}
                     aria-label={`Slide ${i + 1}`}
-                    className={`min-w-3 min-h-3 rounded-full transition-all ${
-                      i === slide ? "w-8 bg-primary" : "w-2 bg-muted-foreground/40"
+                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                      i === slide ? "w-7 bg-primary" : "w-2 bg-white/40 hover:bg-white/70"
                     }`}
                   />
                 ))}
@@ -1196,7 +1244,6 @@ function Row({
         </h3>
         {viewAllType && (
           <Link
-            to="/search"
             to={viewAllType === "series" ? "/tv-series" : "/movies"}
             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-primary hover:underline whitespace-nowrap"
           >
@@ -1205,12 +1252,9 @@ function Row({
         )}
       </div>
 
-      <div className="relative -mx-4 sm:-mx-6 lg:-mx-8">
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-8 sm:w-12 bg-gradient-to-r from-background to-transparent z-10" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-8 sm:w-12 bg-gradient-to-l from-background to-transparent z-10" />
-
+      <div className="relative">
         {/* 🟢 Grid Cards Container */}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3.5 sm:gap-4 px-4 sm:px-6 lg:px-8 py-1 items-stretch">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 py-1 items-stretch">
           {visibleItems.map((it, i) => (
             <div key={it.key} className="h-full">
               <SubtitleCard item={it} index={i} isSaved={savedIds.includes(String(it.id))} onToggleSaved={onToggleSaved} onItemOpen={onItemOpen} />
@@ -1281,10 +1325,13 @@ function SubtitleCard({
   const title = itemTitle(item);
   const poster = itemPoster(item);
   const seasonCount = tv ? new Set(item.episodes.map((e) => e.season)).size : 0;
+  const rating = getItemRating(item);
+  const year = getItemYear(item);
+  const primaryGenre = itemGenres(item)[0];
 
   return (
     <div
-      className="h-full relative"
+      className="h-full relative group/card"
       style={{
         opacity: 0,
         animation: `fadeInUp 0.35s ease forwards`,
@@ -1295,7 +1342,7 @@ function SubtitleCard({
         to="/content/$id"
         params={{ id: String(item.id) }}
         onClick={() => onItemOpen(String(item.id))}
-        className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border hover:border-primary/40 transition shadow-card hover:shadow-glow w-full cursor-pointer"
+        className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border/80 hover:border-primary/50 transition-all duration-300 shadow-card hover:shadow-glow hover:-translate-y-1 w-full cursor-pointer"
       >
         <div className="relative aspect-[2/3] w-full bg-muted overflow-hidden shrink-0">
           {poster ? (
@@ -1308,7 +1355,7 @@ function SubtitleCard({
               height={450}
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = "none";
               }}
@@ -1318,32 +1365,47 @@ function SubtitleCard({
               <Film className="w-10 h-10" />
             </div>
           )}
-          <div className="absolute top-2 left-2">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-background/80 backdrop-blur text-[10px] font-semibold uppercase tracking-wide">
-              {tv ? <Tv className="w-3 h-3 text-accent-cyan" /> : <Film className="w-3 h-3 text-primary" />}
+
+          {/* Subtle bottom vignette for crisp badge readability */}
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
+
+          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 text-white backdrop-blur-md border border-white/10 text-[10px] font-semibold uppercase tracking-wide">
+              {tv ? <Tv className="w-3 h-3 text-cyan-400" /> : <Film className="w-3 h-3 text-primary" />}
               {tv ? "Series" : "Movie"}
             </span>
           </div>
-          {tv && (
-            <div className="absolute top-2 right-11">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide">
-                {seasonCount} S · {item.episodes.length} EP
+
+          <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
+            {rating !== null ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 text-amber-300 backdrop-blur-md border border-amber-400/20 text-[10px] font-bold">
+                <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                {rating.toFixed(1)}
               </span>
-            </div>
-          )}
-          <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-              <Download className="w-3.5 h-3.5 text-primary" /> View details
-            </div>
+            ) : <span />}
+
+            {tv && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide shadow-sm">
+                {seasonCount}S · {item.episodes.length}EP
+              </span>
+            )}
           </div>
         </div>
+
         <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
-          <div className="h-[2.75rem] overflow-hidden">
-            <h3 className="text-sm font-semibold line-clamp-2 leading-snug group-hover:text-primary transition" title={title}>
+          <div className="h-[2.65rem] overflow-hidden">
+            <h3 className="text-sm font-semibold line-clamp-2 leading-snug group-hover:text-primary transition-colors" title={title}>
               {title}
             </h3>
           </div>
-          <p className="text-[11px] text-muted-foreground shrink-0">{formatDate(itemDate(item))}</p>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground shrink-0">
+            <span className="truncate">{year ?? formatDate(itemDate(item))}</span>
+            {primaryGenre && (
+              <span className="px-1.5 py-0.5 rounded bg-muted/80 text-[10px] font-medium truncate max-w-[90px]">
+                {primaryGenre}
+              </span>
+            )}
+          </div>
         </div>
       </Link>
       <button
@@ -1351,7 +1413,7 @@ function SubtitleCard({
         onClick={() => onToggleSaved(String(item.id))}
         aria-label={isSaved ? `Remove ${title} from saved subtitles` : `Save ${title} for later`}
         aria-pressed={isSaved}
-        className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-background/85 backdrop-blur border border-border grid place-items-center text-foreground hover:text-primary hover:border-primary/50 transition cursor-pointer"
+        className="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-black/60 text-white backdrop-blur-md border border-white/15 grid place-items-center hover:text-primary hover:border-primary/60 hover:bg-black/80 transition cursor-pointer"
       >
         {isSaved ? <BookmarkCheck className="w-4 h-4 text-primary" /> : <Bookmark className="w-4 h-4" />}
       </button>
@@ -1375,28 +1437,35 @@ function Footer() {
   const [dmcaOpen, setDmcaOpen] = useState(false);
 
   return (
-    <footer className="border-t border-border mt-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row gap-4 items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-primary grid place-items-center">
-            <Subtitles className="w-4 h-4 text-primary-foreground" />
+    <footer className="border-t border-border bg-card/40 mt-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row gap-6 items-center justify-between">
+        <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">
+          <div className="w-9 h-9 rounded-xl bg-gradient-primary grid place-items-center shadow-glow">
+            <Subtitles className="w-4.5 h-4.5 text-primary-foreground" />
           </div>
-          <span className="font-bold">
-            Pixel<span className="text-gradient">Pop</span>LK
-          </span>
+          <div>
+            <span className="font-extrabold text-base tracking-tight">
+              Pixel<span className="text-gradient">Pop</span>LK
+            </span>
+            <p className="text-xs text-muted-foreground">
+              © {new Date().getFullYear()} PixelPopLK · Free Sinhala Subtitles
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-4 flex-wrap justify-center text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} PixelPopLK · Sinhala Subtitles for Movies & TV Series</p>
-          <span className="hidden sm:inline text-border">|</span>
+
+        <nav aria-label="Footer Navigation" className="flex items-center gap-4 sm:gap-6 flex-wrap justify-center text-xs font-medium text-muted-foreground">
+          <Link to="/movies" className="hover:text-primary transition">Movies</Link>
+          <Link to="/tv-series" className="hover:text-primary transition">TV Series</Link>
+          <Link to="/latest" className="hover:text-primary transition">Latest</Link>
           <button
             type="button"
             onClick={() => setDmcaOpen(true)}
-            className="inline-flex items-center gap-1 hover:text-primary transition underline cursor-pointer"
+            className="inline-flex items-center gap-1 hover:text-primary transition cursor-pointer"
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>DMCA / Copyright Disclaimer</span>
+            <span>DMCA</span>
           </button>
-        </div>
+        </nav>
       </div>
       <DmcaModal isOpen={dmcaOpen} onClose={() => setDmcaOpen(false)} />
     </footer>

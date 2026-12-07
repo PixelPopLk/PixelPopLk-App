@@ -14,30 +14,44 @@ export const Route = createFileRoute("/api/og")({
         let kind = "Movie";
         let poster = "https://pixelpoplk.pages.dev/logo.png";
 
-        if (id) {
-          try {
-            const { data } = await supabase
-              .from(SUBTITLES_TABLE)
-              .select("title, year, rating, image_url, season, episode, created_at")
-              .eq("id", Number(id) as any)
-              .maybeSingle();
+        if (id && /^\d+$/.test(id)) {
+          const numericId = Number(id);
+          if (Number.isSafeInteger(numericId) && numericId > 0) {
+            try {
+              const { data } = await supabase
+                .from(SUBTITLES_TABLE)
+                .select("title, year, rating, image_url, season, episode, created_at")
+                .eq("id", numericId as any)
+                .maybeSingle();
 
-            if (data) {
-              title = data.title || title;
-              year = data.year ? String(data.year) : new Date(data.created_at).getFullYear().toString();
-              rating = data.rating ? String(data.rating) : rating;
-              kind = data.season != null && data.episode != null ? "TV Series" : "Movie";
-              poster = data.image_url || poster;
+              if (data) {
+                title = data.title || title;
+                year = data.year ? String(data.year) : new Date(data.created_at).getFullYear().toString();
+                rating = data.rating ? String(data.rating) : rating;
+                kind = data.season != null && data.episode != null ? "TV Series" : "Movie";
+                if (data.image_url && /^https?:\/\//i.test(data.image_url)) {
+                  poster = data.image_url;
+                }
+              }
+            } catch {
+              /* fallback to defaults */
             }
-          } catch {
-            /* fallback to defaults */
           }
         }
 
-        // XML-escape special characters
-        const safeTitle = title.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const safeYear = year.replace(/&/g, "&amp;");
-        const safeRating = rating.replace(/&/g, "&amp;");
+        // XML-escape special characters to prevent SVG injection / malformed XML
+        const escapeXml = (val: string) =>
+          val
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&apos;");
+        const safeTitle = escapeXml(title);
+        const safeYear = escapeXml(year);
+        const safeRating = escapeXml(rating);
+        const safeKind = escapeXml(kind);
+        const safePoster = escapeXml(poster);
 
         // 1200x630 OpenGraph SVG Banner
         const svg = `
@@ -70,7 +84,7 @@ export const Route = createFileRoute("/api/og")({
 
   <!-- Poster Frame -->
   <rect x="70" y="65" width="340" height="500" rx="24" fill="#181824" stroke="rgba(255,255,255,0.15)" stroke-width="2" />
-  <image href="${poster}" x="70" y="65" width="340" height="500" preserveAspectRatio="xMidYMid slice" clip-path="inset(0 round 24px)" />
+  <image href="${safePoster}" x="70" y="65" width="340" height="500" preserveAspectRatio="xMidYMid slice" clip-path="inset(0 round 24px)" />
 
   <!-- Content Group -->
   <g transform="translate(460, 0)">
@@ -86,7 +100,7 @@ export const Route = createFileRoute("/api/og")({
 
     <!-- Meta Details (Year, Rating, Type) -->
     <text x="0" y="250" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24" font-weight="600" fill="#a1a1aa">
-      📅 ${safeYear}    ⭐ ${safeRating}/10 IMDb    🎬 ${kind}
+      📅 ${safeYear}    ⭐ ${safeRating}/10 IMDb    🎬 ${safeKind}
     </text>
 
     <!-- Sinhala Subtitle Box -->

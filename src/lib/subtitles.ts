@@ -188,18 +188,18 @@ export function formatRating(r: number | string | null | undefined) {
   return n.toFixed(1);
 }
 
-// Deterministic color badge per genre
+// Deterministic color badge per genre (accessible in both Light & Dark modes)
 const GENRE_PALETTE = [
-  "bg-red-500/15 text-red-300 border-red-500/30",
-  "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
-  "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-  "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30",
-  "bg-pink-500/15 text-pink-300 border-pink-500/30",
-  "bg-lime-500/15 text-lime-300 border-lime-500/30",
+  "bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/25",
+  "bg-orange-500/12 text-orange-700 dark:text-orange-300 border-orange-500/25",
+  "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25",
+  "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+  "bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border-cyan-500/25",
+  "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/25",
+  "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
+  "bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300 border-fuchsia-500/25",
+  "bg-pink-500/12 text-pink-700 dark:text-pink-300 border-pink-500/25",
+  "bg-lime-500/12 text-lime-700 dark:text-lime-300 border-lime-500/25",
 ];
 
 export function genreBadgeClass(g: string) {

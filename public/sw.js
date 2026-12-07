@@ -1,5 +1,5 @@
 // PixelPopLK PWA Service Worker
-const CACHE_NAME = 'pixelpoplk-v1';
+const CACHE_NAME = 'pixelpoplk-v2';
 const STATIC_ASSETS = [
   '/',
   '/logo.png',
@@ -35,19 +35,17 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET requests and external analytics/ads
+  // Skip non-GET, API routes, hashed /assets/ bundles, and external ad/analytics hosts
   if (request.method !== 'GET') return;
-  if (url.hostname.includes('acorntar') || url.hostname.includes('omg10') || url.hostname.includes('effectivecpmnetwork')) {
-    return;
-  }
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/assets/')) return;
+  if (url.pathname === '/sitemap.xml') return;
 
-  // Static Assets (Images, Icons, CSS, JS): Stale-While-Revalidate
+  // Root Static Icons/Manifest: Stale-While-Revalidate
   if (
-    url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.jpg') ||
-    url.pathname.endsWith('.webp') ||
-    url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('.js')
+    url.pathname === '/logo.png' ||
+    url.pathname === '/manifest.json' ||
+    url.pathname === '/robots.txt'
   ) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) => {

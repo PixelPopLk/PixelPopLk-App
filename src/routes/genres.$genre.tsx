@@ -1,10 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Film, Tv, Download, Calendar, Star, Tag } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, SAFE_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
   itemPoster,
+  optimizePosterUrl,
   itemDate,
   formatDate,
   formatGenre,
@@ -50,7 +51,7 @@ async function fetchGenreContent(genreParam: string): Promise<Subtitle[]> {
   // Fallback until the search RPC migration is applied in Supabase.
   const { data, error } = await supabase
     .from(SUBTITLES_TABLE)
-    .select(SAFE_SUBTITLE_COLUMNS)
+    .select(LIST_SUBTITLE_COLUMNS)
     .ilike("genre", `%${cleanGenre}%`)
     .order("created_at", { ascending: false })
     .limit(60);
@@ -60,6 +61,7 @@ async function fetchGenreContent(genreParam: string): Promise<Subtitle[]> {
 }
 
 export const Route = createFileRoute("/genres/$genre")({
+  staleTime: 5 * 60 * 1000,
   loader: async ({ params }) => {
     if (!ALL_GENRES.includes(params.genre.toLowerCase())) throw notFound();
     const data = await fetchGenreContent(params.genre);
@@ -221,7 +223,7 @@ function GenrePage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3.5 sm:gap-4 items-stretch">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 items-stretch">
             {items.map((it) => (
               <GenreItemCard key={it.key} item={it} />
             ))}
@@ -257,7 +259,7 @@ function GenreItemCard({ item }: { item: GridItem }) {
       <div className="relative aspect-[2/3] w-full bg-muted overflow-hidden shrink-0">
         {poster ? (
           <img
-            src={poster}
+            src={optimizePosterUrl(poster, 342)}
             alt={`${title} Sinhala Subtitle Poster`}
             width={300}
             height={450}
