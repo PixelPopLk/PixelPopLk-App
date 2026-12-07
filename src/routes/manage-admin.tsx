@@ -48,7 +48,7 @@ import {
   FastForward,
 } from "lucide-react";
 import { supabase, SUBTITLES_TABLE, type Subtitle } from "@/integrations/supabase/client";
-import { splitGenres, genreBadgeClass, buildGridItems, parseTitle, cleanShowName } from "@/lib/subtitles";
+import { splitGenres, genreBadgeClass, buildGridItems, parseTitle, cleanShowName, optimizePosterUrl } from "@/lib/subtitles";
 
 export const Route = createFileRoute("/manage-admin")({
   head: () => ({
@@ -457,7 +457,18 @@ function Dashboard() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [status, setStatus] = useState<Status>({ type: "idle" });
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [tablePage, setTablePage] = useState(1);
   const [listTypeFilter, setListTypeFilter] = useState<"all" | "movie" | "tv">("all");
+  const ADMIN_PAGE_SIZE = 30;
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      setTablePage(1);
+    }, 200);
+    return () => window.clearTimeout(t);
+  }, [search]);
 
   // Friendly Mode Switcher: "movie" vs "tv"
   const [mediaMode, setMediaMode] = useState<"movie" | "tv">("movie");
@@ -509,6 +520,7 @@ function Dashboard() {
   // All Subtitles Query
   const { data: rows, refetch } = useQuery({
     queryKey: ["subtitles", "admin-all"],
+    staleTime: 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from(SUBTITLES_TABLE)
@@ -521,20 +533,23 @@ function Dashboard() {
 
   const { data: requests, refetch: refetchRequests } = useQuery({
     queryKey: ["subtitle_requests"],
+    staleTime: 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("subtitle_requests")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(500);
       if (error) throw error;
       return data ?? [];
     },
-    enabled: true,
+    enabled: activeTab === "requests",
   });
 
-  // Download Events Query
+  // Download Events Query (only fetched when Analytics tab is active to save egress)
   const { data: downloadEvents, isLoading: analyticsLoading } = useQuery({
     queryKey: ["download_events", "admin-detailed"],
+    staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
@@ -542,23 +557,23 @@ function Dashboard() {
         .select("subtitle_id, variant, downloaded_at")
         .gte("downloaded_at", since)
         .order("downloaded_at", { ascending: false })
-        .limit(10000);
+        .limit(5000);
       if (error) throw error;
       return (data ?? []) as { subtitle_id: number; variant?: string; downloaded_at: string }[];
     },
-    enabled: true,
+    enabled: activeTab === "analytics",
   });
 
   const editing = form.id !== null;
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Keep dashboard data current when another admin or visitor changes it.
+  // Keep dashboard data current when another admin updates catalog/requests.
+  // Avoid subscribing to download_events so visitor downloads don't re-fetch thousands of rows.
   useEffect(() => {
     const channel = supabase
       .channel("admin-dashboard-live-data")
       .on("postgres_changes", { event: "*", schema: "public", table: SUBTITLES_TABLE }, () => qc.invalidateQueries({ queryKey: ["subtitles"] }))
       .on("postgres_changes", { event: "*", schema: "public", table: "subtitle_requests" }, () => qc.invalidateQueries({ queryKey: ["subtitle_requests"] }))
-      .on("postgres_changes", { event: "*", schema: "public", table: "download_events" }, () => qc.invalidateQueries({ queryKey: ["download_events"] }))
       .subscribe();
 
     return () => {
@@ -940,9 +955,19 @@ function Dashboard() {
     }
   };
 
+  const catalogCounts = useMemo(() => {
+    let movieCount = 0;
+    let tvEpisodeCount = 0;
+    for (const r of rows ?? []) {
+      if (r.season == null && r.episode == null) movieCount++;
+      else tvEpisodeCount++;
+    }
+    return { movieCount, tvEpisodeCount };
+  }, [rows]);
+
   // Subtitles Filter & List
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return (rows ?? []).filter((r) => {
       const matchQ = !q || r.title?.toLowerCase().includes(q);
       const isTv = r.season != null || r.episode != null;
@@ -950,10 +975,46 @@ function Dashboard() {
       if (listTypeFilter === "tv") return matchQ && isTv;
       return matchQ;
     });
-  }, [rows, search, listTypeFilter]);
+  }, [rows, debouncedSearch, listTypeFilter]);
 
-  // 🟢 ADVANCED MULTI-DIMENSIONAL ANALYTICS ENGINE
+  const totalTablePages = Math.max(1, Math.ceil(filtered.length / ADMIN_PAGE_SIZE));
+  const safeTablePage = Math.min(tablePage, totalTablePages);
+  const paginatedRows = useMemo(() => {
+    const start = (safeTablePage - 1) * ADMIN_PAGE_SIZE;
+    return filtered.slice(start, start + ADMIN_PAGE_SIZE);
+  }, [filtered, safeTablePage]);
+
+  // 🟢 ADVANCED MULTI-DIMENSIONAL ANALYTICS ENGINE (Only computed when Analytics tab is active)
   const analytics = useMemo(() => {
+    if (activeTab !== "analytics") {
+      return {
+        totalDirectAllTime: 0,
+        totalTelegramAllTime: 0,
+        totalAllTime: 0,
+        movieTotalAll: 0,
+        movieDirectAll: 0,
+        movieTgAll: 0,
+        tvTotalAll: 0,
+        tvDirectAll: 0,
+        tvTgAll: 0,
+        total30d: 0,
+        direct30d: 0,
+        tg30d: 0,
+        todayCount: 0,
+        yesterdayCount: 0,
+        growthPct: 0,
+        movieCount: catalogCounts.movieCount,
+        tvEpisodeCount: catalogCounts.tvEpisodeCount,
+        seriesCount: 0,
+        dailyChartData: [],
+        hourlyCounts: [],
+        topMovies: [],
+        seriesStats: [],
+        topEpisodes: [],
+        genreStats: [],
+        recentFeed: [],
+      };
+    }
     const allRows = rows ?? [];
     const events = downloadEvents ?? [];
     const items = buildGridItems(allRows as any);
@@ -1173,11 +1234,14 @@ function Dashboard() {
       genreStats,
       recentFeed,
     };
-  }, [rows, downloadEvents]);
+  }, [activeTab, rows, downloadEvents, catalogCounts]);
 
   // Rankings are based on individual download events rather than lifetime
   // counters, so the selected period always reflects real recent activity.
   const trending = useMemo(() => {
+    if (activeTab !== "analytics") {
+      return { periodStart: new Date(), movies: [], episodes: [], series: [] };
+    }
     const allRows = rows ?? [];
     const now = new Date();
     const periodStart = new Date(now);
@@ -1251,7 +1315,7 @@ function Dashboard() {
       .sort((a, b) => b.total - a.total);
 
     return { periodStart, movies, episodes, series };
-  }, [downloadEvents, rows, trendingPeriod]);
+  }, [activeTab, downloadEvents, rows, trendingPeriod]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -1917,7 +1981,7 @@ function Dashboard() {
                   </h2>
                   <div className="inline-flex p-1 bg-muted/60 rounded-xl border border-border text-xs">
                     <button
-                      onClick={() => setListTypeFilter("all")}
+                      onClick={() => { setListTypeFilter("all"); setTablePage(1); }}
                       className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
                         listTypeFilter === "all" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
                       }`}
@@ -1925,20 +1989,20 @@ function Dashboard() {
                       All ({rows?.length ?? 0})
                     </button>
                     <button
-                      onClick={() => setListTypeFilter("movie")}
+                      onClick={() => { setListTypeFilter("movie"); setTablePage(1); }}
                       className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
                         listTypeFilter === "movie" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
                       }`}
                     >
-                      Movies ({analytics.movieCount})
+                      Movies ({catalogCounts.movieCount})
                     </button>
                     <button
-                      onClick={() => setListTypeFilter("tv")}
+                      onClick={() => { setListTypeFilter("tv"); setTablePage(1); }}
                       className={`px-3 py-1 rounded-lg font-semibold transition cursor-pointer ${
                         listTypeFilter === "tv" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
                       }`}
                     >
-                      TV Episodes ({analytics.tvEpisodeCount})
+                      TV Episodes ({catalogCounts.tvEpisodeCount})
                     </button>
                   </div>
                 </div>
@@ -1969,7 +2033,7 @@ function Dashboard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {filtered.map((r: any) => {
+                      {paginatedRows.map((r: any) => {
                         const isTv = r.season != null || r.episode != null;
                         const directCount = Number(r.direct_downloads) || 0;
                         const tgCount = Number(r.telegram_downloads) || 0;
@@ -1980,7 +2044,13 @@ function Dashboard() {
                             <td className="px-4 py-2.5">
                               <div className="w-9 h-12 rounded-md overflow-hidden bg-muted">
                                 {r.image_url ? (
-                                  <img src={r.image_url} alt="" className="w-full h-full object-cover" />
+                                  <img
+                                    src={optimizePosterUrl(r.image_url, 185)}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="w-full h-full object-cover"
+                                  />
                                 ) : (
                                   <div className="w-full h-full grid place-items-center text-[9px] text-muted-foreground">—</div>
                                 )}
@@ -2058,6 +2128,34 @@ function Dashboard() {
                     </tbody>
                   </table>
                 </div>
+                {totalTablePages > 1 && (
+                  <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/20 text-xs">
+                    <span className="text-muted-foreground">
+                      Showing {(safeTablePage - 1) * ADMIN_PAGE_SIZE + 1}–{Math.min(safeTablePage * ADMIN_PAGE_SIZE, filtered.length)} of {filtered.length}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safeTablePage <= 1}
+                        onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+                        className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 cursor-pointer hover:border-primary/50 transition"
+                      >
+                        Prev
+                      </button>
+                      <span className="font-semibold text-foreground px-1">
+                        {safeTablePage} / {totalTablePages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safeTablePage >= totalTablePages}
+                        onClick={() => setTablePage((p) => Math.min(totalTablePages, p + 1))}
+                        className="px-3 py-1.5 rounded-lg border border-border bg-card font-semibold disabled:opacity-40 cursor-pointer hover:border-primary/50 transition"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           </>

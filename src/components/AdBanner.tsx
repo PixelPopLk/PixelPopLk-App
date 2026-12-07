@@ -4,7 +4,7 @@ interface AdBannerProps {
   keyId?: string;
   width?: number;
   height?: number;
-  type?: "300x250" | "160x300";
+  type?: "300x250" | "160x300" | "320x50";
   delay?: number; // Animation එක ඉවර වෙනකම් පොඩි Delay එකක් තැබීමට
 }
 
@@ -29,6 +29,11 @@ export default function AdBanner({
       key: "399fab0da57ef47c78efa4bbf8625b8b",
       width: 160,
       height: 300,
+    },
+    "320x50": {
+      key: "9dd5c8b0fb237459ed96d9d5952c404d",
+      width: 320,
+      height: 50,
     },
   };
 
@@ -132,11 +137,14 @@ export default function AdBanner({
   }, [isReady, selectedKey, selectedWidth, selectedHeight]);
 
   return (
-    <div className="flex justify-center my-4 w-full">
+    <div className="flex flex-col items-center my-4 w-full">
+      <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60 mb-1">
+        Advertisement
+      </span>
       <div
         ref={containerRef}
-        style={{ width: `${selectedWidth}px`, height: `${selectedHeight}px` }}
-        className="overflow-hidden bg-muted/10 rounded-lg flex items-center justify-center min-h-[250px]"
+        style={{ width: `${selectedWidth}px`, height: `${selectedHeight}px`, minHeight: `${selectedHeight}px` }}
+        className="overflow-hidden bg-muted/15 border border-border/40 rounded-lg flex items-center justify-center max-w-full"
       >
         {!isReady && (
           <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />

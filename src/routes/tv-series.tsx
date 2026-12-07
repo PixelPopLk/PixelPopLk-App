@@ -1,13 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Tv, Download, Calendar, Star, SlidersHorizontal, Sparkles } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, SAFE_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Tv, Download, Calendar, Star, SlidersHorizontal, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { z } from "zod";
+import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
   itemPoster,
+  optimizePosterUrl,
   itemDate,
   formatDate,
-  splitGenres,
   type GridItem,
 } from "@/lib/subtitles";
 import { Navbar } from "@/components/Navbar";
@@ -15,90 +16,139 @@ import AdBanner from "@/components/AdBanner";
 import { useState, useMemo } from "react";
 
 const BASE_URL = "https://pixelpoplk.pages.dev";
+const PAGE_SIZE = 24;
 
-async function fetchLatestTVSeries(): Promise<Subtitle[]> {
-  // Fetch the complete catalogue; one fixed LIMIT silently hid older titles.
-  // Keep the ordering stable so offset pagination cannot skip tied timestamps.
-  const pageSize = 1000;
-  const allRows: Subtitle[] = [];
+const seriesSearchSchema = z.object({
+  page: z.coerce.number().int().min(1).optional().catch(1),
+  genre: z.string().optional().catch(undefined),
+});
 
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabase
-      .from(SUBTITLES_TABLE)
-      .select(SAFE_SUBTITLE_COLUMNS)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + pageSize - 1);
+type SeriesPageData = {
+  items: Subtitle[];
+  total: number;
+  page: number;
+  genre: string;
+};
 
-    if (error) throw error;
-    const page = (data ?? []) as Subtitle[];
-    allRows.push(...page);
-    if (page.length < pageSize) break;
+async function fetchSeriesPage(genre: string | null = null, offset = 0, page = 1): Promise<SeriesPageData> {
+  const cleanGenre = genre && genre !== "All" ? genre : null;
+  const { data, error } = await supabase.rpc("get_catalog_series_page", {
+    p_genre: cleanGenre,
+    p_limit: PAGE_SIZE,
+    p_offset: offset,
+  });
+
+  if (!error && data && typeof data === "object") {
+    const payload = data as { items?: Subtitle[]; total?: number };
+    return {
+      items: Array.isArray(payload.items) ? payload.items : [],
+      total: Number(payload.total ?? 0),
+      page,
+      genre: cleanGenre ?? "All",
+    };
   }
 
-  return allRows;
+  // Bounded fallback until aluth supabase/egress_optimization.sql is executed.
+  const rpc = await supabase.rpc("search_homepage_subtitles", {
+    p_query: null,
+    p_type: "series",
+    p_genre: cleanGenre,
+    p_year: null,
+    p_rating: null,
+    p_movie_limit: 0,
+    p_series_limit: PAGE_SIZE,
+  });
+
+  if (!rpc.error) {
+    const rows = (rpc.data ?? []) as Subtitle[];
+    const count = buildGridItems(rows).filter((it) => it.kind === "series").length;
+    return { items: rows, total: count, page, genre: cleanGenre ?? "All" };
+  }
+
+  const fallback = await supabase
+    .from(SUBTITLES_TABLE)
+    .select(LIST_SUBTITLE_COLUMNS)
+    .not("season", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(120);
+
+  if (fallback.error) throw fallback.error;
+  const rows = (fallback.data ?? []) as Subtitle[];
+  const count = buildGridItems(rows).filter((it) => it.kind === "series").length;
+  return { items: rows, total: count, page, genre: cleanGenre ?? "All" };
 }
 
 export const Route = createFileRoute("/tv-series")({
-  loader: async () => fetchLatestTVSeries(),
+  validateSearch: (search) => seriesSearchSchema.parse(search),
+  loaderDeps: ({ search }) => ({
+    page: Math.max(1, search.page ?? 1),
+    genre: search.genre ?? "All",
+  }),
+  loader: async ({ deps }) => fetchSeriesPage(deps.genre, (deps.page - 1) * PAGE_SIZE, deps.page),
   // Reuse this catalogue response during client-side navigation for five minutes.
   staleTime: 5 * 60 * 1000,
-  head: () => ({
-    meta: [
-      { title: "Sinhala Subtitles for TV Series | Download All Episodes | PixelPopLK" },
-      {
-        name: "description",
-        content:
-          "Download Sinhala subtitles for top TV series, K-Dramas, Anime, and web shows. Complete season subtitle packages, synced episode by episode on PixelPopLK.",
-      },
-      { name: "robots", content: "index, follow" },
-      { property: "og:title", content: "Sinhala Subtitles for TV Series | PixelPopLK" },
-      {
-        property: "og:description",
-        content:
-          "Download Sinhala subtitles for top TV series, K-Dramas, Anime, and web shows. Complete season subtitle packages on PixelPopLK.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: `${BASE_URL}/tv-series` },
-      { property: "og:site_name", content: "PixelPopLK" },
-      { property: "og:image", content: `${BASE_URL}/og-banner.png` },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Sinhala Subtitles for TV Series | PixelPopLK" },
-      {
-        name: "twitter:description",
-        content: "Download Sinhala subtitles for TV series on PixelPopLK.",
-      },
-      { name: "twitter:image", content: `${BASE_URL}/og-banner.png` },
-    ],
-    links: [{ rel: "canonical", href: `${BASE_URL}/tv-series` }],
-  }),
+  head: ({ match }) => {
+    const page = Math.max(1, match.search.page ?? 1);
+    const pageSuffix = page > 1 ? ` - Page ${page}` : "";
+    const canonicalUrl = page > 1 ? `${BASE_URL}/tv-series?page=${page}` : `${BASE_URL}/tv-series`;
+    return {
+      meta: [
+        { title: `Sinhala Subtitles for TV Series${pageSuffix} | Download All Episodes | PixelPopLK` },
+        {
+          name: "description",
+          content:
+            "Download Sinhala subtitles for top TV series, K-Dramas, Anime, and web shows. Complete season subtitle packages, synced episode by episode on PixelPopLK.",
+        },
+        { name: "robots", content: match.search.genre ? "noindex, follow" : "index, follow" },
+        { property: "og:title", content: `Sinhala Subtitles for TV Series${pageSuffix} | PixelPopLK` },
+        {
+          property: "og:description",
+          content:
+            "Download Sinhala subtitles for top TV series, K-Dramas, Anime, and web shows. Complete season subtitle packages on PixelPopLK.",
+        },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: canonicalUrl },
+        { property: "og:site_name", content: "PixelPopLK" },
+        { property: "og:image", content: `${BASE_URL}/og-banner.png` },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: `Sinhala Subtitles for TV Series${pageSuffix} | PixelPopLK` },
+        {
+          name: "twitter:description",
+          content: "Download Sinhala subtitles for TV series on PixelPopLK.",
+        },
+        { name: "twitter:image", content: `${BASE_URL}/og-banner.png` },
+      ],
+      links: [{ rel: "canonical", href: canonicalUrl }],
+    };
+  },
   component: TVSeriesPage,
 });
 
 const TV_GENRES = ["All", "Action", "Drama", "Mystery", "Sci-Fi", "Crime", "Animation", "Comedy"];
 
 function TVSeriesPage() {
-  const data = Route.useLoaderData();
-  const [selectedGenre, setSelectedGenre] = useState("All");
-  const [visibleCount, setVisibleCount] = useState(24);
-
-  const allSeries = useMemo(() => {
-    return buildGridItems(data ?? []).filter((it) => it.kind === "series");
-  }, [data]);
+  const initialData = Route.useLoaderData();
+  const navigate = useNavigate({ from: "/tv-series" });
+  const currentPage = initialData?.page ?? 1;
+  const selectedGenre = initialData?.genre ?? "All";
+  const rows = initialData?.items ?? [];
+  const totalCount = initialData?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const filteredSeries = useMemo(() => {
-    if (selectedGenre === "All") return allSeries;
-    const target = selectedGenre.toLowerCase();
-    return allSeries.filter((it) => {
-      const episodes = (it as any).episodes || [];
-      return episodes.some((ep: any) => {
-        const gList = splitGenres(ep.genre).map((g) => g.toLowerCase());
-        return gList.some((g) => g === target || g.includes(target));
-      });
+    return buildGridItems(rows).filter((it) => it.kind === "series");
+  }, [rows]);
+
+  const handleGenreChange = (genre: string) => {
+    navigate({
+      search: {
+        genre: genre === "All" ? undefined : genre,
+        page: undefined,
+      },
     });
-  }, [allSeries, selectedGenre]);
+  };
 
   const itemListSchema = {
     "@context": "https://schema.org",
@@ -171,7 +221,7 @@ function TVSeriesPage() {
             All episodes are structured season-by-season with fast direct download links.
           </p>
           <p className="text-xs text-muted-foreground mt-2 font-medium">
-            Showing {filteredSeries.length} TV series available with Sinhala subtitles
+            Showing {filteredSeries.length} of {Math.max(totalCount, filteredSeries.length)} TV series available with Sinhala subtitles
           </p>
         </div>
 
@@ -184,7 +234,7 @@ function TVSeriesPage() {
               <button
                 key={g}
                 type="button"
-                onClick={() => { setSelectedGenre(g); setVisibleCount(24); }}
+                onClick={() => void handleGenreChange(g)}
                 className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                   active
                     ? "bg-gradient-primary text-primary-foreground border-transparent shadow-glow"
@@ -208,26 +258,51 @@ function TVSeriesPage() {
             <Tv className="w-12 h-12 mx-auto mb-3 opacity-40" />
             <p className="text-base font-semibold">No TV series found in this category.</p>
             <button
-              onClick={() => setSelectedGenre("All")}
+              onClick={() => handleGenreChange("All")}
               className="mt-3 text-xs text-primary underline cursor-pointer"
             >
               Reset filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3.5 sm:gap-4 items-stretch">
-            {filteredSeries.slice(0, visibleCount).map((it) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 items-stretch">
+            {filteredSeries.map((it) => (
               <SeriesCard key={it.key} item={it as Extract<GridItem, { kind: "series" }>} />
             ))}
           </div>
         )}
-        {filteredSeries.length > visibleCount && (
-          <div className="mt-8 flex justify-center">
-            <button type="button" onClick={() => setVisibleCount((count) => count + 24)}
-              className="rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold hover:border-primary/50 hover:text-primary transition">
-              Load More TV Series ({filteredSeries.length - visibleCount} remaining)
-            </button>
-          </div>
+        {totalPages > 1 && (
+          <nav aria-label="TV Series pagination" className="mt-8 flex items-center justify-center gap-3 flex-wrap">
+            {currentPage > 1 && (
+              <Link
+                to="/tv-series"
+                search={{
+                  page: currentPage - 1 > 1 ? currentPage - 1 : undefined,
+                  genre: selectedGenre === "All" ? undefined : selectedGenre,
+                }}
+                rel="prev"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs sm:text-sm font-semibold hover:border-primary/50 hover:text-primary transition"
+              >
+                <ChevronLeft className="w-4 h-4" /> Previous
+              </Link>
+            )}
+            <span className="text-xs sm:text-sm font-medium text-muted-foreground px-2">
+              Page {currentPage} of {totalPages}
+            </span>
+            {currentPage < totalPages && (
+              <Link
+                to="/tv-series"
+                search={{
+                  page: currentPage + 1,
+                  genre: selectedGenre === "All" ? undefined : selectedGenre,
+                }}
+                rel="next"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs sm:text-sm font-semibold hover:border-primary/50 hover:text-primary transition"
+              >
+                Next <ChevronRight className="w-4 h-4" />
+              </Link>
+            )}
+          </nav>
         )}
 
         {/* Bottom Ad */}
@@ -275,19 +350,19 @@ function SeriesCard({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
     <Link
       to="/content/$id"
       params={{ id: String(item.id) }}
-      className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border hover:border-primary/40 transition shadow-card hover:shadow-glow w-full cursor-pointer"
+      className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border/80 hover:border-primary/50 transition-all duration-300 shadow-card hover:shadow-glow hover:-translate-y-1 w-full cursor-pointer"
       title={`${title} Sinhala Subtitles All Seasons`}
     >
       <div className="relative aspect-[2/3] w-full bg-muted overflow-hidden shrink-0">
         {poster ? (
           <img
-            src={poster}
+            src={optimizePosterUrl(poster, 342)}
             alt={`${title} Sinhala Subtitles Poster`}
             width={300}
             height={450}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = "none";
             }}
@@ -297,41 +372,35 @@ function SeriesCard({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
             <Tv className="w-10 h-10" />
           </div>
         )}
-        <div className="absolute top-2 left-2">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-background/80 backdrop-blur text-[10px] font-semibold uppercase tracking-wide">
-            <Tv className="w-3 h-3 text-accent-cyan" /> Series
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
+        <div className="absolute top-2.5 left-2.5">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 text-white backdrop-blur-md border border-white/10 text-[10px] font-semibold uppercase tracking-wide">
+            <Tv className="w-3 h-3 text-cyan-400" /> Series
           </span>
         </div>
-        <div className="absolute top-2 right-2">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide">
-            {seasonCount} S · {item.episodes.length} EP
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
+          {rating ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 text-amber-300 backdrop-blur-md border border-amber-400/20 text-[10px] font-bold">
+              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" /> {rating}
+            </span>
+          ) : <span />}
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide shadow-sm">
+            {seasonCount}S · {item.episodes.length}EP
           </span>
-        </div>
-        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-            <Download className="w-3.5 h-3.5 text-primary" /> View Episodes
-          </div>
         </div>
       </div>
       <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
-        <div className="h-[2.75rem] overflow-hidden">
-          <h3 className="text-sm font-semibold line-clamp-2 leading-snug group-hover:text-primary transition">
+        <div className="h-[2.65rem] overflow-hidden">
+          <h3 className="text-sm font-semibold line-clamp-2 leading-snug group-hover:text-primary transition-colors">
             {title}
           </h3>
         </div>
-        <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
-          {year && (
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" /> {year}
-            </span>
-          )}
-          {rating && (
-            <span className="flex items-center gap-1 font-semibold text-foreground">
-              <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" /> {rating}
-            </span>
-          )}
+        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground shrink-0">
+          <span className="truncate">{year ?? formatDate(itemDate(item))}</span>
+          <span className="px-1.5 py-0.5 rounded bg-muted/80 text-[10px] font-medium">
+            {item.episodes.length} EP
+          </span>
         </div>
-        <p className="text-[10px] text-muted-foreground shrink-0">{formatDate(itemDate(item))}</p>
       </div>
     </Link>
   );

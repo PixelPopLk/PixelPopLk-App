@@ -21,24 +21,34 @@ function truncateDescription(value: string) {
   return `${(lastSpace > 80 ? truncated.slice(0, lastSpace) : truncated).trim()}…`;
 }
 
-/** Builds consistent, page-type-specific SEO descriptions for PixelPopLK. */
+/** Builds unique, page-type-specific SEO descriptions for PixelPopLK. */
 export function buildSeoDescription(input: SeoDescriptionInput) {
   const name = input.kind === "episode" ? (input.showName || input.title) : input.title;
+  const yearSuffix = input.year ? ` (${input.year})` : "";
+  const genreText = input.genres && input.genres.length > 0 ? ` [${input.genres.slice(0, 2).join(", ")}]` : "";
+  const cleanSnippet = (input.description ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
   if (input.kind === "episode") {
     const code = `S${String(input.season ?? 1).padStart(2, "0")}E${String(input.episode ?? 1).padStart(2, "0")}`;
+    const epPart = input.episodeTitle ? ` - ${input.episodeTitle}` : "";
+    const base = `Download ${name} ${code}${epPart} Sinhala Subtitles (.srt/.zip) on PixelPopLK.`;
     return truncateDescription(
-      `${name} ${code} සිංහල උපසිරැසි සමඟ බලන්න. Free Download with Sinhala Subtitles. Download ${name} ${code} Sinhala Subtitles on PixelPopLK.`,
+      cleanSnippet ? `${base} ${cleanSnippet}` : `${base}${genreText} සිංහල උපසිරැසි නොමිලේ බාගත කරගන්න.`,
     );
   }
 
   if (input.kind === "series") {
+    const base = `Download ${name}${yearSuffix} Sinhala Subtitles (All Seasons & Episodes)${genreText} on PixelPopLK.`;
     return truncateDescription(
-      `${name} සිංහල උපසිරැසි සමඟ බලන්න. All Seasons Free Download with Sinhala Subtitles. Download ${name} Sinhala Subtitles on PixelPopLK.`,
+      cleanSnippet ? `${base} ${cleanSnippet}` : `${base} සිංහල උපසිරැසි සමඟ නොමිලේ බලන්න.`,
     );
   }
 
+  const base = `Download ${name}${yearSuffix} Sinhala Subtitle (.srt/.zip)${genreText} on PixelPopLK.`;
   return truncateDescription(
-    `${name} සිංහල උපසිරැසි සමඟ බලන්න. Free Download with Sinhala Subtitles. Download ${name} Sinhala Subtitles on PixelPopLK.`,
+    cleanSnippet ? `${base} ${cleanSnippet}` : `${base} සිංහල උපසිරැසි නොමිලේ බාගත කරගන්න.`,
   );
 }

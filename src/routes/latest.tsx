@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Sparkles, Film, Tv, Download, Calendar, Star, Clock } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, SAFE_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
   itemPoster,
+  optimizePosterUrl,
   itemDate,
   formatDate,
   type GridItem,
@@ -18,7 +19,7 @@ const BASE_URL = "https://pixelpoplk.pages.dev";
 async function fetchLatestReleases(): Promise<Subtitle[]> {
   const { data, error } = await supabase
     .from(SUBTITLES_TABLE)
-    .select(SAFE_SUBTITLE_COLUMNS)
+    .select(LIST_SUBTITLE_COLUMNS)
     .order("created_at", { ascending: false })
     .limit(48);
 
@@ -28,6 +29,7 @@ async function fetchLatestReleases(): Promise<Subtitle[]> {
 
 export const Route = createFileRoute("/latest")({
   loader: async () => fetchLatestReleases(),
+  staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
       { title: "Latest Sinhala Subtitles | New Movie & Series Releases | PixelPopLK" },
@@ -142,7 +144,7 @@ function LatestPage() {
         </div>
 
         {/* Grid of Results */}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3.5 sm:gap-4 items-stretch">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 items-stretch">
           {items.map((it) => (
             <LatestCard key={it.key} item={it} />
           ))}
@@ -177,7 +179,7 @@ function LatestCard({ item }: { item: GridItem }) {
       <div className="relative aspect-[2/3] w-full bg-muted overflow-hidden shrink-0">
         {poster ? (
           <img
-            src={poster}
+            src={optimizePosterUrl(poster, 342)}
             alt={`${title} Sinhala Subtitle Poster`}
             width={300}
             height={450}

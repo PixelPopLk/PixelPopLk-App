@@ -39,6 +39,10 @@ export const SUBTITLE_COLUMNS =
 export const SAFE_SUBTITLE_COLUMNS =
   "id, created_at, updated_at, title, image_url, genre, description, rating, year, season, episode, download_count, metatags, has_telegram";
 
+// 🟢 Lightweight columns for grid/list views (omits heavy description & metatags to save Supabase egress)
+export const LIST_SUBTITLE_COLUMNS =
+  "id, created_at, updated_at, title, image_url, genre, rating, year, season, episode, download_count, has_telegram";
+
 // 🟢 Download analytics — logs one event + bumps direct vs telegram counters via atomic RPC
 export function logDownload(
   subtitleId: number | string | null | undefined,

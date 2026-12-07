@@ -1,15 +1,16 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search, Film, Tv, Download, Calendar, ArrowLeft } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, SAFE_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
+import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
   itemPoster,
+  optimizePosterUrl,
   itemDate,
   formatDate,
   type GridItem,
 } from "@/lib/subtitles";
-import { searchFuzzy } from "@/lib/fuzzySearch";
+import { searchFuzzy, transliterateSinhalaToEng } from "@/lib/fuzzySearch";
 import { Navbar } from "@/components/Navbar";
 import AdBanner from "@/components/AdBanner";
 import { useState, useEffect, useMemo } from "react";
@@ -22,26 +23,71 @@ const searchParamsSchema = z.object({
   type: z.enum(["movie", "series"]).optional().catch(undefined),
 });
 
+async function fetchSearchResults(q?: string, type?: "movie" | "series"): Promise<Subtitle[]> {
+  const queryText = q?.trim() || null;
+  const queryCandidates: Array<string | null> = !queryText ? [null] : [queryText];
+  if (queryText && /[\u0D80-\u0DFF]/.test(queryText)) {
+    const transliterated = transliterateSinhalaToEng(queryText).trim();
+    if (transliterated && transliterated.toLowerCase() !== queryText.toLowerCase()) {
+      queryCandidates.push(transliterated);
+    }
+  }
+
+  for (const candidate of queryCandidates) {
+    const rpc = await supabase.rpc("search_catalog_subtitles", {
+      p_query: candidate,
+      p_type: type ?? "all",
+      p_movie_limit: 48,
+      p_series_limit: 24,
+    });
+
+    if (!rpc.error) {
+      const rows = (rpc.data ?? []) as Subtitle[];
+      if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
+        return rows;
+      }
+      continue;
+    }
+
+    // Bounded fallback until aluth supabase/egress_optimization.sql is executed.
+    const fallbackRpc = await supabase.rpc("search_homepage_subtitles", {
+      p_query: candidate,
+      p_type: type ?? "all",
+      p_genre: null,
+      p_year: null,
+      p_rating: null,
+      p_movie_limit: 48,
+      p_series_limit: 24,
+    });
+
+    if (!fallbackRpc.error) {
+      const rows = (fallbackRpc.data ?? []) as Subtitle[];
+      if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
+        return rows;
+      }
+      continue;
+    }
+  }
+
+  let query = supabase
+    .from(SUBTITLES_TABLE)
+    .select(LIST_SUBTITLE_COLUMNS)
+    .order("created_at", { ascending: false })
+    .limit(60);
+
+  if (queryText) {
+    query = query.ilike("title", `%${queryText}%`);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as Subtitle[];
+}
+
 export const Route = createFileRoute("/search")({
   validateSearch: (search) => searchParamsSchema.parse(search),
-  loader: async () => {
-    // Fetch the full catalog in pages. A single .limit(100) silently hid every
-    // older movie/episode from this dedicated search page.
-    const pageSize = 1000;
-    const allRows: Subtitle[] = [];
-    for (let from = 0; ; from += pageSize) {
-      const { data, error } = await supabase
-        .from(SUBTITLES_TABLE)
-        .select(SAFE_SUBTITLE_COLUMNS)
-        .order("created_at", { ascending: false })
-        .range(from, from + pageSize - 1);
-      if (error) throw error;
-      const page = (data ?? []) as Subtitle[];
-      allRows.push(...page);
-      if (page.length < pageSize) break;
-    }
-    return allRows;
-  },
+  loaderDeps: ({ search }) => search,
+  loader: async ({ deps }) => fetchSearchResults(deps.q, deps.type),
+  staleTime: 2 * 60 * 1000,
   head: () => ({
     meta: [
       { title: "Search Sinhala Subtitles | PixelPopLK" },
@@ -90,7 +136,7 @@ function SearchPage() {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     navigate({
-      search: { q: searchTerm.trim() || undefined },
+      search: { q: searchTerm.trim() || undefined, type },
       replace: true,
     });
   };
@@ -139,7 +185,7 @@ function SearchPage() {
             <p className="text-xs mt-1">Try checking your spelling or search using another keyword.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3.5 sm:gap-4 items-stretch">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 items-stretch">
             {searchResults.map((it) => (
               <SearchItemCard key={it.key} item={it} />
             ))}
@@ -174,7 +220,7 @@ function SearchItemCard({ item }: { item: GridItem }) {
       <div className="relative aspect-[2/3] w-full bg-muted overflow-hidden shrink-0">
         {poster ? (
           <img
-            src={poster}
+            src={optimizePosterUrl(poster, 342)}
             alt={`${title} Sinhala Subtitle Poster`}
             width={300}
             height={450}
