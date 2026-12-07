@@ -121,9 +121,10 @@ async function fetchContentData(id: string): Promise<Subtitle[]> {
     for (let attempt = 0; attempt < 2; attempt++) {
       const result = await supabase
         .from(SUBTITLES_TABLE)
-        .select(SAFE_COLUMNS)
+        .select(LIST_SUBTITLE_COLUMNS)
         .ilike("title", `${safeShowPrefix}%`)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(200);
 
       if (!result.error) {
         allEpisodes = result.data ?? [];
@@ -144,8 +145,18 @@ async function fetchContentData(id: string): Promise<Subtitle[]> {
         parseTitle(episode.title ?? "").showName.toLowerCase().trim() ===
         targetShowName,
     );
-    const episodes =
-      (exactEpisodes.length > 0 ? exactEpisodes : [targetItem]) as Subtitle[];
+    const selectedEpisodes =
+      exactEpisodes.length > 0 ? exactEpisodes : [targetItem];
+    const withTarget = selectedEpisodes.some(
+      (episode) => String(episode.id) === String(targetItem.id),
+    )
+      ? selectedEpisodes
+      : [...selectedEpisodes, targetItem];
+    const episodes = withTarget.map((episode) =>
+      String(episode.id) === String(targetItem.id)
+        ? { ...episode, ...targetItem }
+        : episode,
+    ) as Subtitle[];
 
     // Episode IDs under /content/* are legacy aliases for the series landing
     // page. Redirect them to one stable URL so Google sees one canonical page.
@@ -461,9 +472,6 @@ function ContentPage() {
           ) : (
             <SeriesView key={`series-${item.id}`} item={item} />
           )}
-
-          {/* 🟢 Related Content Section */}
-          <RelatedContentSection currentItem={item} />
 
           {/* 🟢 SEO Tags Cloud */}
           <SeoTagsCloud
@@ -1010,92 +1018,6 @@ function SeriesView({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
         </div>
       </div>
     </Hero>
-  );
-}
-
-// 🟢 Related Content Section (තවත් Movies හෝ Series 6ක් පෙන්වීම)
-function RelatedContentSection({ currentItem }: { currentItem: GridItem }) {
-  const isMovie = currentItem.kind === "movie";
-
-  const { data: relatedItems, isLoading } = useQuery({
-    queryKey: ["related-content", currentItem.id, currentItem.kind],
-    staleTime: 5 * 60 * 1000,
-    queryFn: async () => {
-      let query = supabase
-        .from(SUBTITLES_TABLE)
-        .select(LIST_SUBTITLE_COLUMNS)
-        .order("created_at", { ascending: false });
-
-      if (isMovie) {
-        query = query.is("season", null).limit(8);
-      } else {
-        query = query.not("season", "is", null).limit(14);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      const items = buildGridItems((data ?? []) as unknown as Subtitle[]);
-      return items
-        .filter((it) => String(it.id) !== String(currentItem.id))
-        .slice(0, 6);
-    },
-  });
-
-  if (isLoading || !relatedItems || relatedItems.length === 0) return null;
-
-  return (
-    <div className="bg-card-elevated rounded-3xl border border-border shadow-card p-4 sm:p-8 space-y-4 min-w-0 w-full">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold tracking-tight flex items-center gap-2">
-          {isMovie ? (
-            <Film className="w-5 h-5 text-primary" />
-          ) : (
-            <Tv className="w-5 h-5 text-primary" />
-          )}
-          {isMovie ? "More Movies You May Like" : "More TV Series You May Like"}
-        </h3>
-        <Link
-          to="/"
-          className="text-xs text-primary hover:underline font-semibold"
-        >
-          View All →
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 pt-2">
-        {relatedItems.map((it) => (
-          <Link
-            key={it.key}
-            to="/content/$id"
-            params={{ id: String(it.id) }}
-            className="group block text-left bg-card rounded-2xl overflow-hidden border border-border hover:border-primary/40 transition shadow-card"
-          >
-            <div className="relative aspect-[2/3] bg-muted overflow-hidden">
-              <img
-                src={itemPoster(it)}
-                alt={itemTitle(it)}
-                width={200}
-                height={300}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/95 via-black/60 to-transparent">
-                <p className="text-[11px] font-bold text-white truncate">
-                  {itemTitle(it)}
-                </p>
-              </div>
-            </div>
-            <div className="p-2.5">
-              <p className="text-[10px] text-muted-foreground">
-                {formatDate(itemDate(it))}
-              </p>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </div>
   );
 }
 

@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Calendar,
   Download,
-  PlayCircle,
   Star,
   Subtitles,
   Tv,
@@ -37,7 +36,6 @@ import {
   genreBadgeClass,
   splitGenres,
   parseTitle,
-  type GridItem,
 } from "@/lib/subtitles";
 import { Navbar } from "@/components/Navbar";
 import AdBanner from "@/components/AdBanner";
@@ -51,18 +49,27 @@ const DEFAULT_SHARE_IMAGE = `${BASE_URL}/og-banner.png`;
 const SAFE_COLUMNS =
   "id, title, year, image_url, genre, rating, description, season, episode, created_at, updated_at, metatags, has_telegram";
 
-async function fetchEpisodeData(id: string): Promise<Subtitle[]> {
-  // Accept only plain positive decimal IDs. Number() alone also accepts
-  // values such as hexadecimal or scientific notation that are not route IDs.
+type EpisodePageData = {
+  episode: Subtitle;
+  seriesId: number | string;
+  previousEpisodeId: number | string | null;
+  nextEpisodeId: number | string | null;
+};
+
+type EpisodeNavigation = {
+  series_id?: number | string | null;
+  previous_episode_id?: number | string | null;
+  next_episode_id?: number | string | null;
+};
+
+async function fetchEpisodeData(id: string): Promise<EpisodePageData> {
   if (!/^\d+$/.test(id)) throw notFound();
   const numericId = Number(id);
   if (!Number.isSafeInteger(numericId) || numericId <= 0) throw notFound();
 
-  let targetItem: any = null;
-  let firstError: any = null;
+  let targetItem: Subtitle | null = null;
+  let firstError: unknown = null;
 
-  // Retry one transient Supabase failure so a temporary backend hiccup does not
-  // unnecessarily surface as a 5xx response to crawlers.
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = await supabase
       .from(SUBTITLES_TABLE)
@@ -71,7 +78,7 @@ async function fetchEpisodeData(id: string): Promise<Subtitle[]> {
       .maybeSingle();
 
     if (!result.error) {
-      targetItem = result.data;
+      targetItem = result.data as Subtitle | null;
       firstError = null;
       break;
     }
@@ -94,56 +101,39 @@ async function fetchEpisodeData(id: string): Promise<Subtitle[]> {
     throw notFound();
   }
 
-  const targetShowName = parsed.showName.toLowerCase().trim();
-  const safeShowPrefix = (parsed.showName || targetItem.title || "")
-    .replace(/[%_\\]/g, "\\$&")
-    .trim();
-
-  let allEpisodes: any[] = [];
-  let secondError: any = null;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await supabase
-      .from(SUBTITLES_TABLE)
-      .select(SAFE_COLUMNS)
-      .ilike("title", `${safeShowPrefix}%`)
-      .order("created_at", { ascending: false });
-
-    if (!result.error) {
-      allEpisodes = result.data ?? [];
-      secondError = null;
-      break;
-    }
-
-    secondError = result.error;
-    if (attempt === 0) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-    }
-  }
-
-  if (secondError) throw secondError;
-
-  const exactEpisodes = allEpisodes.filter(
-    (episode) =>
-      parseTitle(episode.title ?? "").showName.toLowerCase().trim() ===
-      targetShowName,
+  // Only IDs for the canonical series URL and adjacent episodes are returned.
+  // Sibling descriptions and metadata are never loaded on an episode page.
+  const { data: navigationData, error: navigationError } = await supabase.rpc(
+    "get_episode_navigation",
+    { p_episode_id: numericId },
   );
-  const episodes = (
-    exactEpisodes.length > 0 ? exactEpisodes : [targetItem]
-  ) as Subtitle[];
+  if (navigationError) throw navigationError;
 
-  return episodes;
+  const navigation = (navigationData ?? {}) as EpisodeNavigation;
+  if (!navigation.series_id) throw notFound();
+
+  return {
+    episode: targetItem,
+    seriesId: navigation.series_id,
+    previousEpisodeId: navigation.previous_episode_id ?? null,
+    nextEpisodeId: navigation.next_episode_id ?? null,
+  };
 }
 
-function findEpisode(data: Subtitle[], id: string) {
-  const items = buildGridItems(data);
-  for (const it of items) {
-    if (it.kind === "series") {
-      const ep = it.episodes.find((e) => String(e.id) === id);
-      if (ep) return { series: it, ep };
-    }
-  }
-  return null;
+function findEpisode(data: EpisodePageData | null) {
+  if (!data?.episode) return null;
+
+  const item = buildGridItems([data.episode]).find(
+    (candidate) => candidate.kind === "series",
+  );
+  if (!item || item.kind !== "series") return null;
+
+  return {
+    series: { ...item, id: data.seriesId },
+    ep: item.episodes[0],
+    previousEpisodeId: data.previousEpisodeId,
+    nextEpisodeId: data.nextEpisodeId,
+  };
 }
 
 function shareImage(imageUrl?: string | null) {
@@ -152,12 +142,10 @@ function shareImage(imageUrl?: string | null) {
 
 function buildEpisodeHead({
   loaderData,
-  params,
 }: {
-  loaderData?: Subtitle[];
-  params: { id: string };
+  loaderData?: EpisodePageData;
 }) {
-  const found = findEpisode(loaderData ?? [], params.id);
+  const found = findEpisode(loaderData ?? null);
 
   if (!found) {
     return {
@@ -334,21 +322,10 @@ function EpisodeShareBar({
 }
 
 function EpisodePage() {
-  const { id } = Route.useParams();
   const data = Route.useLoaderData();
   const isLoading = false;
 
-  const found = useMemo(() => {
-    if (!data) return null;
-    const items = buildGridItems(data);
-    for (const it of items) {
-      if (it.kind === "series") {
-        const ep = it.episodes.find((e) => String(e.id) === id);
-        if (ep) return { series: it, ep };
-      }
-    }
-    return null;
-  }, [data, id]);
+  const found = useMemo(() => findEpisode(data ?? null), [data]);
 
   const series = found?.series;
   const ep = found?.ep;
@@ -368,26 +345,8 @@ function EpisodePage() {
     : "";
   const [dmcaOpen, setDmcaOpen] = useState(false);
 
-  // 🟢 Next & Previous Episode Navigation Logic
-  const { prevEpisode, nextEpisode } = useMemo(() => {
-    if (!series || !ep) return { prevEpisode: null, nextEpisode: null };
-
-    const sorted = [...series.episodes].sort((a, b) => {
-      if (a.season !== b.season) return a.season - b.season;
-      return a.episode - b.episode;
-    });
-
-    const currentIndex = sorted.findIndex(
-      (e) => String(e.id) === String(ep.id),
-    );
-    return {
-      prevEpisode: currentIndex > 0 ? sorted[currentIndex - 1] : null,
-      nextEpisode:
-        currentIndex !== -1 && currentIndex < sorted.length - 1
-          ? sorted[currentIndex + 1]
-          : null,
-    };
-  }, [series, ep]);
+  const prevEpisodeId = found?.previousEpisodeId ?? null;
+  const nextEpisodeId = found?.nextEpisodeId ?? null;
 
   const episodeSchema =
     series && ep
@@ -693,10 +652,10 @@ function EpisodePage() {
 
                 {/* 🟢 Next Episode & Previous Episode Navigation Bar */}
                 <div className="mt-6 flex items-center justify-between gap-2 p-2.5 sm:p-3 rounded-2xl bg-card/60 border border-border">
-                  {prevEpisode ? (
+                  {prevEpisodeId ? (
                     <Link
                       to="/episode/$id"
-                      params={{ id: String(prevEpisode.id) }}
+                      params={{ id: String(prevEpisodeId) }}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-muted hover:bg-muted/80 text-foreground transition"
                     >
                       <ChevronLeft className="w-4 h-4" /> Previous Ep
@@ -710,10 +669,10 @@ function EpisodePage() {
                     {String(ep.episode).padStart(2, "0")}
                   </span>
 
-                  {nextEpisode ? (
+                  {nextEpisodeId ? (
                     <Link
                       to="/episode/$id"
-                      params={{ id: String(nextEpisode.id) }}
+                      params={{ id: String(nextEpisodeId) }}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90 transition shadow-glow"
                     >
                       Next Ep <ChevronRight className="w-4 h-4" />
@@ -772,64 +731,9 @@ function EpisodePage() {
             </div>
           </div>
 
-          <OtherEpisodes series={found.series} currentId={String(ep.id)} />
         </>
       )}
     </EpisodeShell>
-  );
-}
-
-function OtherEpisodes({
-  series,
-  currentId,
-}: {
-  series: Extract<GridItem, { kind: "series" }>;
-  currentId: string;
-}) {
-  const same = series.episodes
-    .filter(
-      (e) =>
-        e.season ===
-        series.episodes.find((x) => String(x.id) === currentId)?.season,
-    )
-    .sort((a, b) => a.episode - b.episode);
-  if (same.length <= 1) return null;
-  return (
-    <div className="mt-10">
-      <h2 className="text-lg font-bold mb-3 flex items-center gap-2">
-        <PlayCircle className="w-5 h-5 text-primary" /> More from this season
-      </h2>
-      <div className="grid sm:grid-cols-2 gap-2">
-        {same.map((ep) => {
-          const active = String(ep.id) === currentId;
-          return (
-            <Link
-              key={String(ep.id)}
-              to="/episode/$id"
-              params={{ id: String(ep.id) }}
-              className={`flex items-center gap-3 p-3 rounded-xl border transition ${
-                active
-                  ? "border-primary/60 bg-primary/10"
-                  : "border-border bg-card/60 hover:border-primary/40"
-              }`}
-            >
-              <div className="w-9 h-9 rounded-lg bg-primary/15 text-primary grid place-items-center shrink-0 text-xs font-bold">
-                {String(ep.episode).padStart(2, "0")}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold truncate">
-                  {ep.epTitle ||
-                    `Episode ${String(ep.episode).padStart(2, "0")}`}
-                </p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {ep.title}
-                </p>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 
