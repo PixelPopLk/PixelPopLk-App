@@ -16,7 +16,77 @@ import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 const CLICK_AD_COOLDOWN_MS = 60_000;
-const AD_NETWORK_PROBE_URL = "https://acorntar.com/9dd5c8b0fb237459ed96d9d5952c404d/invoke.js";
+const AD_NETWORK_PROBE_URLS = [
+  "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093",
+  "https://uplcm.com/4/12442753",
+  "https://asiafilm.org/4/20b07dd2b76b7238eae7acf49dd3a534",
+  "https://acorntar.com/9dd5c8b0fb237459ed96d9d5952c404d/invoke.js",
+] as const;
+const AD_NETWORK_FAILURE_THRESHOLD = 2;
+const AD_NETWORK_PROBE_TIMEOUT_MS = 5_000;
+
+// Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
+const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
+
+type AdProbeResult = "reachable" | "blocked" | "cancelled";
+
+async function hasFirstPartyConnectivity(parentSignal: AbortSignal): Promise<boolean> {
+  const controller = new AbortController();
+  const abortFromParent = () => controller.abort();
+
+  if (parentSignal.aborted) return false;
+  parentSignal.addEventListener("abort", abortFromParent, { once: true });
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    AD_NETWORK_PROBE_TIMEOUT_MS,
+  );
+
+  try {
+    const response = await fetch("/robots.txt", {
+      method: "HEAD",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timeoutId);
+    parentSignal.removeEventListener("abort", abortFromParent);
+  }
+}
+
+async function probeAdEndpoint(
+  url: string,
+  parentSignal: AbortSignal,
+): Promise<AdProbeResult> {
+  const controller = new AbortController();
+  const abortFromParent = () => controller.abort();
+
+  if (parentSignal.aborted) return "cancelled";
+  parentSignal.addEventListener("abort", abortFromParent, { once: true });
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    AD_NETWORK_PROBE_TIMEOUT_MS,
+  );
+
+  try {
+    await fetch(url, {
+      method: "HEAD",
+      mode: "no-cors",
+      // Do not follow smartlink redirects or load the advertiser's landing page.
+      redirect: "manual",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    return "reachable";
+  } catch {
+    return parentSignal.aborted ? "cancelled" : "blocked";
+  } finally {
+    window.clearTimeout(timeoutId);
+    parentSignal.removeEventListener("abort", abortFromParent);
+  }
+}
 // Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
@@ -234,7 +304,6 @@ function RootComponent() {
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
   const [adBlockDetected, setAdBlockDetected] = useState(false);
-  const [vpnDetected, setVpnDetected] = useState(false);
 
   useEffect(() => {
     const isSearchBot =
@@ -246,118 +315,112 @@ function RootComponent() {
 
     if (isAdminPage || isSearchBot) {
       setAdBlockDetected(false);
-      setVpnDetected(false);
       return;
     }
 
     let cancelled = false;
-
-    // 1. CSS bait check (catches cosmetic adblockers)
-    const baitClasses = [
-      "adsbox",
-      "ad-placement",
-      "ad-banner",
-      "adsbygoogle",
-      "text-ad",
-      "ad-unit",
-      "ad-slot",
-      "advertisement",
-      "sponsored-content",
-    ];
-    const baits = baitClasses.map((className) => {
-      const bait = document.createElement("div");
-      bait.className = className;
-      bait.setAttribute("aria-hidden", "true");
-      bait.style.cssText =
-        "position:absolute;top:-10000px;left:-10000px;width:10px;height:10px;pointer-events:none;";
-      document.body.appendChild(bait);
-      return bait;
-    });
+    let detectionInProgress = false;
+    const abortController = new AbortController();
 
     const detectAdBlocker = async () => {
-      const hiddenBaitCount = baits.filter((bait) => {
-        const style = window.getComputedStyle(bait);
-        const rect = bait.getBoundingClientRect();
-        return (
-          bait.offsetHeight === 0 ||
-          bait.offsetWidth === 0 ||
-          rect.width === 0 ||
-          rect.height === 0 ||
-          style.display === "none" ||
-          style.visibility === "hidden" ||
-          style.visibility === "collapse"
-        );
-      }).length;
+      if (cancelled || detectionInProgress || !navigator.onLine) return;
+      detectionInProgress = true;
 
-      baits.forEach((bait) => bait.remove());
-      if (cancelled) return;
-
-      if (hiddenBaitCount >= 2) {
-        setAdBlockDetected(true);
-        return;
-      }
-
-      // 2. Network-level probe (catches uBlock network filters, Brave Shields, AdGuard DNS)
-      // Only flag when online and same-origin /robots.txt succeeds, preventing outage false positives.
-      if (navigator.onLine) {
-        try {
-          await fetch(AD_NETWORK_PROBE_URL, {
-            method: "HEAD",
-            mode: "no-cors",
-            cache: "no-store",
-          });
-          if (!cancelled) setAdBlockDetected(false);
-        } catch {
-          try {
-            const selfCheck = await fetch("/robots.txt", {
-              method: "HEAD",
-              cache: "no-store",
-            });
-            if (!cancelled && selfCheck.ok) {
-              setAdBlockDetected(true);
-            }
-          } catch {
-            // Network itself is down — do not falsely lock out the visitor.
-          }
-        }
-      }
-    };
-
-    // 3. Free Cloudflare /cdn-cgi/trace VPN check (detects WARP or SL timezone + foreign IP)
-    const detectVpn = async () => {
       try {
-        const res = await fetch("/cdn-cgi/trace", { cache: "no-store" });
-        if (!res.ok || cancelled) return;
-        const text = await res.text();
-        const loc = text.match(/^loc=([A-Z]{2})/m)?.[1];
-        const warp = text.match(/^warp=(\w+)/m)?.[1];
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const isSlTimezone = tz === "Asia/Colombo";
-        const isWarp = warp === "on" || warp === "plus";
-        if (!cancelled && (isWarp || (isSlTimezone && loc && loc !== "LK"))) {
-          setVpnDetected(true);
+        // CSS bait check catches cosmetic filters without relying on geography.
+        const baitClasses = [
+          "adsbox",
+          "ad-placement",
+          "ad-banner",
+          "adsbygoogle",
+          "text-ad",
+          "ad-unit",
+          "ad-slot",
+          "advertisement",
+          "sponsored-content",
+        ];
+        const baits = baitClasses.map((className) => {
+          const bait = document.createElement("div");
+          bait.className = className;
+          bait.setAttribute("aria-hidden", "true");
+          bait.style.cssText =
+            "position:absolute;top:-10000px;left:-10000px;width:10px;height:10px;pointer-events:none;";
+          document.body.appendChild(bait);
+          return bait;
+        });
+
+        const hiddenBaitCount = baits.filter((bait) => {
+          const style = window.getComputedStyle(bait);
+          const rect = bait.getBoundingClientRect();
+          return (
+            bait.offsetHeight === 0 ||
+            bait.offsetWidth === 0 ||
+            rect.width === 0 ||
+            rect.height === 0 ||
+            style.display === "none" ||
+            style.visibility === "hidden" ||
+            style.visibility === "collapse"
+          );
+        }).length;
+
+        baits.forEach((bait) => bait.remove());
+        if (cancelled) return;
+
+        if (hiddenBaitCount >= 2) {
+          setAdBlockDetected(true);
+          return;
         }
-      } catch {
-        // Ignore on local dev or non-Cloudflare environments.
+
+        // Do not interpret an ad-host failure as ad blocking when the site's
+        // own origin is unavailable (offline, captive portal, or site outage).
+        const siteIsReachable = await hasFirstPartyConnectivity(
+          abortController.signal,
+        );
+        if (cancelled || abortController.signal.aborted || !siteIsReachable) {
+          return;
+        }
+
+        // The supplied smartlink URLs are probed with HEAD + manual redirects.
+        // This checks whether their host is reachable without following a
+        // click-through or opening an advertiser landing page.
+        const results = await Promise.all(
+          AD_NETWORK_PROBE_URLS.map((url) =>
+            probeAdEndpoint(url, abortController.signal),
+          ),
+        );
+        if (cancelled || abortController.signal.aborted) return;
+
+        const blockedEndpointCount = results.filter(
+          (result) => result === "blocked",
+        ).length;
+        setAdBlockDetected(
+          blockedEndpointCount >= AD_NETWORK_FAILURE_THRESHOLD,
+        );
+      } finally {
+        detectionInProgress = false;
       }
     };
 
     const timer = window.setTimeout(() => {
       void detectAdBlocker();
-      void detectVpn();
     }, 500);
+    const handleOnline = () => {
+      void detectAdBlocker();
+    };
+    window.addEventListener("online", handleOnline);
 
     return () => {
       cancelled = true;
+      abortController.abort();
       window.clearTimeout(timer);
-      baits.forEach((bait) => bait.remove());
+      window.removeEventListener("online", handleOnline);
     };
-  }, [isAdminPage, location.pathname]);
+  }, [isAdminPage]);
 
   // Open a smartlink for eligible site clicks, with a shared 60-second
   // cooldown. Sidebar.tsx uses the same storage key to prevent duplicate opens.
   useEffect(() => {
-    if (isAdminPage || adBlockDetected || vpnDetected) return;
+    if (isAdminPage || adBlockDetected) return;
 
     const handleGlobalClick = (event: MouseEvent) => {
       if (
@@ -428,13 +491,13 @@ function RootComponent() {
 
     document.addEventListener("click", handleGlobalClick);
     return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, adBlockDetected, vpnDetected]);
+  }, [isAdminPage, adBlockDetected]);
 
   const retryAfterDisablingGate = () => {
     window.location.reload();
   };
 
-  const gateActive = (adBlockDetected || vpnDetected) && !isAdminPage;
+  const gateActive = adBlockDetected && !isAdminPage;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -450,12 +513,10 @@ function RootComponent() {
         >
           <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-2xl">
             <h2 id="adblock-gate-title" className="text-xl font-bold text-foreground">
-              {vpnDetected ? "VPN / Proxy Detected!" : "Adblocker Detected!"}
+              Adblocker Detected!
             </h2>
             <p id="adblock-gate-description" className="mt-3 text-sm leading-6 text-muted-foreground">
-              {vpnDetected
-                ? "කරුණාකර VPN / Proxy ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your VPN to continue.)"
-                : "කරුණාකර Adblocker ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your adblocker to support free subtitles.)"}
+              කරුණාකර Ad blocker එක හෝ Ads අවහිර කරන VPN / DNS filtering පහසුකම අක්‍රිය කර නැවත උත්සාහ කරන්න. (Please disable your ad blocker or VPN ad-filtering feature to continue.)
             </p>
             <button
               type="button"
