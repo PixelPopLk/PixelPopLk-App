@@ -30,7 +30,9 @@ const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
 type AdProbeResult = "reachable" | "blocked" | "cancelled";
 
-async function hasFirstPartyConnectivity(parentSignal: AbortSignal): Promise<boolean> {
+async function hasFirstPartyConnectivity(
+  parentSignal: AbortSignal,
+): Promise<boolean> {
   const controller = new AbortController();
   const abortFromParent = () => controller.abort();
 
@@ -87,8 +89,6 @@ async function probeAdEndpoint(
     parentSignal.removeEventListener("abort", abortFromParent);
   }
 }
-// Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
-const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
 function getClickAdUrl() {
   return CLICK_AD_URL;
