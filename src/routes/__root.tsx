@@ -252,7 +252,6 @@ function RootComponent() {
 
     let cancelled = false;
     let detectionInProgress = false;
-    const abortController = new AbortController();
 
     const detectAdBlocker = async () => {
       if (cancelled || detectionInProgress || !navigator.onLine) return;
@@ -322,7 +321,6 @@ function RootComponent() {
 
     return () => {
       cancelled = true;
-      abortController.abort();
       window.clearTimeout(timer);
       window.removeEventListener("online", handleOnline);
     };
