@@ -16,79 +16,11 @@ import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 const CLICK_AD_COOLDOWN_MS = 60_000;
-const AD_NETWORK_PROBE_URLS = [
-  "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093",
-  "https://uplcm.com/4/12442753",
-  "https://asiafilm.org/4/20b07dd2b76b7238eae7acf49dd3a534",
-  "https://acorntar.com/9dd5c8b0fb237459ed96d9d5952c404d/invoke.js",
-] as const;
-const AD_NETWORK_FAILURE_THRESHOLD = 2;
-const AD_NETWORK_PROBE_TIMEOUT_MS = 5_000;
-
-// Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
+// Only use DOM-based bait detection here. The supplied smartlink URLs are
+// navigation/redirect endpoints, not stable ad assets; HEAD/CORS/network
+// failures on those endpoints cannot reliably distinguish an ad blocker
+// from provider behavior or ordinary network conditions.
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
-
-type AdProbeResult = "reachable" | "blocked" | "cancelled";
-
-async function hasFirstPartyConnectivity(
-  parentSignal: AbortSignal,
-): Promise<boolean> {
-  const controller = new AbortController();
-  const abortFromParent = () => controller.abort();
-
-  if (parentSignal.aborted) return false;
-  parentSignal.addEventListener("abort", abortFromParent, { once: true });
-  const timeoutId = window.setTimeout(
-    () => controller.abort(),
-    AD_NETWORK_PROBE_TIMEOUT_MS,
-  );
-
-  try {
-    const response = await fetch("/robots.txt", {
-      method: "HEAD",
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    return response.ok;
-  } catch {
-    return false;
-  } finally {
-    window.clearTimeout(timeoutId);
-    parentSignal.removeEventListener("abort", abortFromParent);
-  }
-}
-
-async function probeAdEndpoint(
-  url: string,
-  parentSignal: AbortSignal,
-): Promise<AdProbeResult> {
-  const controller = new AbortController();
-  const abortFromParent = () => controller.abort();
-
-  if (parentSignal.aborted) return "cancelled";
-  parentSignal.addEventListener("abort", abortFromParent, { once: true });
-  const timeoutId = window.setTimeout(
-    () => controller.abort(),
-    AD_NETWORK_PROBE_TIMEOUT_MS,
-  );
-
-  try {
-    await fetch(url, {
-      method: "HEAD",
-      mode: "no-cors",
-      // Do not follow smartlink redirects or load the advertiser's landing page.
-      redirect: "manual",
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    return "reachable";
-  } catch {
-    return parentSignal.aborted ? "cancelled" : "blocked";
-  } finally {
-    window.clearTimeout(timeoutId);
-    parentSignal.removeEventListener("abort", abortFromParent);
-  }
-}
 
 function getClickAdUrl() {
   return CLICK_AD_URL;
@@ -371,31 +303,10 @@ function RootComponent() {
           return;
         }
 
-        // Do not interpret an ad-host failure as ad blocking when the site's
-        // own origin is unavailable (offline, captive portal, or site outage).
-        const siteIsReachable = await hasFirstPartyConnectivity(
-          abortController.signal,
-        );
-        if (cancelled || abortController.signal.aborted || !siteIsReachable) {
-          return;
-        }
-
-        // The supplied smartlink URLs are probed with HEAD + manual redirects.
-        // This checks whether their host is reachable without following a
-        // click-through or opening an advertiser landing page.
-        const results = await Promise.all(
-          AD_NETWORK_PROBE_URLS.map((url) =>
-            probeAdEndpoint(url, abortController.signal),
-          ),
-        );
-        if (cancelled || abortController.signal.aborted) return;
-
-        const blockedEndpointCount = results.filter(
-          (result) => result === "blocked",
-        ).length;
-        setAdBlockDetected(
-          blockedEndpointCount >= AD_NETWORK_FAILURE_THRESHOLD,
-        );
+        // No remote smartlink probes: these endpoints may reject HEAD,
+        // redirect differently, or be unavailable independently of ad blocking.
+        // CSS bait detection above is the only gate until real ad asset URLs
+        // with a stable load contract are supplied.
       } finally {
         detectionInProgress = false;
       }
