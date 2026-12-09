@@ -235,101 +235,11 @@ function RootComponent() {
   const isAdminPage =
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
-  const [adBlockDetected, setAdBlockDetected] = useState(false);
-
-  useEffect(() => {
-    const isSearchBot =
-      typeof navigator !== "undefined" &&
-      (navigator.webdriver ||
-        /bot|crawl|spider|google|bing|slurp|duckduckgo|yandex|baidu|lighthouse|pagespeed/i.test(
-          navigator.userAgent,
-        ));
-
-    if (isAdminPage || isSearchBot) {
-      setAdBlockDetected(false);
-      return;
-    }
-
-    let cancelled = false;
-    let detectionInProgress = false;
-
-    const detectAdBlocker = async () => {
-      if (cancelled || detectionInProgress || !navigator.onLine) return;
-      detectionInProgress = true;
-
-      try {
-        // CSS bait check catches cosmetic filters without relying on geography.
-        const baitClasses = [
-          "adsbox",
-          "ad-placement",
-          "ad-banner",
-          "adsbygoogle",
-          "text-ad",
-          "ad-unit",
-          "ad-slot",
-          "advertisement",
-          "sponsored-content",
-        ];
-        const baits = baitClasses.map((className) => {
-          const bait = document.createElement("div");
-          bait.className = className;
-          bait.setAttribute("aria-hidden", "true");
-          bait.style.cssText =
-            "position:absolute;top:-10000px;left:-10000px;width:10px;height:10px;pointer-events:none;";
-          document.body.appendChild(bait);
-          return bait;
-        });
-
-        const hiddenBaitCount = baits.filter((bait) => {
-          const style = window.getComputedStyle(bait);
-          const rect = bait.getBoundingClientRect();
-          return (
-            bait.offsetHeight === 0 ||
-            bait.offsetWidth === 0 ||
-            rect.width === 0 ||
-            rect.height === 0 ||
-            style.display === "none" ||
-            style.visibility === "hidden" ||
-            style.visibility === "collapse"
-          );
-        }).length;
-
-        baits.forEach((bait) => bait.remove());
-        if (cancelled) return;
-
-        if (hiddenBaitCount >= 2) {
-          setAdBlockDetected(true);
-          return;
-        }
-
-        // No remote smartlink probes: these endpoints may reject HEAD,
-        // redirect differently, or be unavailable independently of ad blocking.
-        // CSS bait detection above is the only gate until real ad asset URLs
-        // with a stable load contract are supplied.
-      } finally {
-        detectionInProgress = false;
-      }
-    };
-
-    const timer = window.setTimeout(() => {
-      void detectAdBlocker();
-    }, 500);
-    const handleOnline = () => {
-      void detectAdBlocker();
-    };
-    window.addEventListener("online", handleOnline);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      window.removeEventListener("online", handleOnline);
-    };
-  }, [isAdminPage]);
 
   // Open a smartlink for eligible site clicks, with a shared 60-second
   // cooldown. Sidebar.tsx uses the same storage key to prevent duplicate opens.
   useEffect(() => {
-    if (isAdminPage || adBlockDetected) return;
+    if (isAdminPage) return;
 
     const handleGlobalClick = (event: MouseEvent) => {
       if (
@@ -400,43 +310,12 @@ function RootComponent() {
 
     document.addEventListener("click", handleGlobalClick);
     return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, adBlockDetected]);
-
-  const retryAfterDisablingGate = () => {
-    window.location.reload();
-  };
-
-  const gateActive = adBlockDetected && !isAdminPage;
+  }, [isAdminPage]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <PwaInstallPrompt />
       <Outlet />
-      {gateActive && (
-        <div
-          className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center overflow-y-auto bg-background/95 px-4 py-8 backdrop-blur-sm"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="adblock-gate-title"
-          aria-describedby="adblock-gate-description"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-2xl">
-            <h2 id="adblock-gate-title" className="text-xl font-bold text-foreground">
-              Adblocker Detected!
-            </h2>
-            <p id="adblock-gate-description" className="mt-3 text-sm leading-6 text-muted-foreground">
-              කරුණාකර Ad blocker එක හෝ Ads අවහිර කරන VPN / DNS filtering පහසුකම අක්‍රිය කර නැවත උත්සාහ කරන්න. (Please disable your ad blocker or VPN ad-filtering feature to continue.)
-            </p>
-            <button
-              type="button"
-              onClick={retryAfterDisablingGate}
-              className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
-            >
-              නැවත උත්සාහ කරන්න
-            </button>
-          </div>
-        </div>
-      )}
     </QueryClientProvider>
   );
 }
