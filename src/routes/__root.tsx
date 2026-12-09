@@ -16,8 +16,10 @@ import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 const CLICK_AD_COOLDOWN_MS = 60_000;
-const AD_NETWORK_PROBE_URL = "https://acorntar.com/9dd5c8b0fb237459ed96d9d5952c404d/invoke.js";
-// Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
+// Only use DOM-based bait detection here. The supplied smartlink URLs are
+// navigation/redirect endpoints, not stable ad assets; HEAD/CORS/network
+// failures on those endpoints cannot reliably distinguish an ad blocker
+// from provider behavior or ordinary network conditions.
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
 function getClickAdUrl() {
@@ -233,131 +235,11 @@ function RootComponent() {
   const isAdminPage =
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
-  const [adBlockDetected, setAdBlockDetected] = useState(false);
-  const [vpnDetected, setVpnDetected] = useState(false);
-
-  useEffect(() => {
-    const isSearchBot =
-      typeof navigator !== "undefined" &&
-      (navigator.webdriver ||
-        /bot|crawl|spider|google|bing|slurp|duckduckgo|yandex|baidu|lighthouse|pagespeed/i.test(
-          navigator.userAgent,
-        ));
-
-    if (isAdminPage || isSearchBot) {
-      setAdBlockDetected(false);
-      setVpnDetected(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    // 1. CSS bait check (catches cosmetic adblockers)
-    const baitClasses = [
-      "adsbox",
-      "ad-placement",
-      "ad-banner",
-      "adsbygoogle",
-      "text-ad",
-      "ad-unit",
-      "ad-slot",
-      "advertisement",
-      "sponsored-content",
-    ];
-    const baits = baitClasses.map((className) => {
-      const bait = document.createElement("div");
-      bait.className = className;
-      bait.setAttribute("aria-hidden", "true");
-      bait.style.cssText =
-        "position:absolute;top:-10000px;left:-10000px;width:10px;height:10px;pointer-events:none;";
-      document.body.appendChild(bait);
-      return bait;
-    });
-
-    const detectAdBlocker = async () => {
-      const hiddenBaitCount = baits.filter((bait) => {
-        const style = window.getComputedStyle(bait);
-        const rect = bait.getBoundingClientRect();
-        return (
-          bait.offsetHeight === 0 ||
-          bait.offsetWidth === 0 ||
-          rect.width === 0 ||
-          rect.height === 0 ||
-          style.display === "none" ||
-          style.visibility === "hidden" ||
-          style.visibility === "collapse"
-        );
-      }).length;
-
-      baits.forEach((bait) => bait.remove());
-      if (cancelled) return;
-
-      if (hiddenBaitCount >= 2) {
-        setAdBlockDetected(true);
-        return;
-      }
-
-      // 2. Network-level probe (catches uBlock network filters, Brave Shields, AdGuard DNS)
-      // Only flag when online and same-origin /robots.txt succeeds, preventing outage false positives.
-      if (navigator.onLine) {
-        try {
-          await fetch(AD_NETWORK_PROBE_URL, {
-            method: "HEAD",
-            mode: "no-cors",
-            cache: "no-store",
-          });
-          if (!cancelled) setAdBlockDetected(false);
-        } catch {
-          try {
-            const selfCheck = await fetch("/robots.txt", {
-              method: "HEAD",
-              cache: "no-store",
-            });
-            if (!cancelled && selfCheck.ok) {
-              setAdBlockDetected(true);
-            }
-          } catch {
-            // Network itself is down — do not falsely lock out the visitor.
-          }
-        }
-      }
-    };
-
-    // 3. Free Cloudflare /cdn-cgi/trace VPN check (detects WARP or SL timezone + foreign IP)
-    const detectVpn = async () => {
-      try {
-        const res = await fetch("/cdn-cgi/trace", { cache: "no-store" });
-        if (!res.ok || cancelled) return;
-        const text = await res.text();
-        const loc = text.match(/^loc=([A-Z]{2})/m)?.[1];
-        const warp = text.match(/^warp=(\w+)/m)?.[1];
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const isSlTimezone = tz === "Asia/Colombo";
-        const isWarp = warp === "on" || warp === "plus";
-        if (!cancelled && (isWarp || (isSlTimezone && loc && loc !== "LK"))) {
-          setVpnDetected(true);
-        }
-      } catch {
-        // Ignore on local dev or non-Cloudflare environments.
-      }
-    };
-
-    const timer = window.setTimeout(() => {
-      void detectAdBlocker();
-      void detectVpn();
-    }, 500);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      baits.forEach((bait) => bait.remove());
-    };
-  }, [isAdminPage, location.pathname]);
 
   // Open a smartlink for eligible site clicks, with a shared 60-second
   // cooldown. Sidebar.tsx uses the same storage key to prevent duplicate opens.
   useEffect(() => {
-    if (isAdminPage || adBlockDetected || vpnDetected) return;
+    if (isAdminPage) return;
 
     const handleGlobalClick = (event: MouseEvent) => {
       if (
@@ -428,45 +310,12 @@ function RootComponent() {
 
     document.addEventListener("click", handleGlobalClick);
     return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, adBlockDetected, vpnDetected]);
-
-  const retryAfterDisablingGate = () => {
-    window.location.reload();
-  };
-
-  const gateActive = (adBlockDetected || vpnDetected) && !isAdminPage;
+  }, [isAdminPage]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <PwaInstallPrompt />
       <Outlet />
-      {gateActive && (
-        <div
-          className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center overflow-y-auto bg-background/95 px-4 py-8 backdrop-blur-sm"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="adblock-gate-title"
-          aria-describedby="adblock-gate-description"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-2xl">
-            <h2 id="adblock-gate-title" className="text-xl font-bold text-foreground">
-              {vpnDetected ? "VPN / Proxy Detected!" : "Adblocker Detected!"}
-            </h2>
-            <p id="adblock-gate-description" className="mt-3 text-sm leading-6 text-muted-foreground">
-              {vpnDetected
-                ? "කරුණාකර VPN / Proxy ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your VPN to continue.)"
-                : "කරුණාකර Adblocker ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your adblocker to support free subtitles.)"}
-            </p>
-            <button
-              type="button"
-              onClick={retryAfterDisablingGate}
-              className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
-            >
-              නැවත උත්සාහ කරන්න
-            </button>
-          </div>
-        </div>
-      )}
     </QueryClientProvider>
   );
 }
