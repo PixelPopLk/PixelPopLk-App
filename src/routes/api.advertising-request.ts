@@ -9,6 +9,40 @@ type AdvertisingRequest = {
   website?: unknown;
 };
 
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 3;
+const ipRequestTimestamps = new Map<string, number[]>();
+
+function getClientIp(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  return (
+    request.headers.get("cf-connecting-ip") ??
+    forwarded?.split(",")[0]?.trim() ??
+    "unknown"
+  ).slice(0, 128);
+}
+
+function isRateLimited(ip: string) {
+  const now = Date.now();
+  const recent = (ipRequestTimestamps.get(ip) ?? []).filter(
+    (ts) => now - ts < RATE_LIMIT_WINDOW_MS,
+  );
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    ipRequestTimestamps.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  ipRequestTimestamps.set(ip, recent);
+  if (ipRequestTimestamps.size > 500) {
+    for (const [key, timestamps] of ipRequestTimestamps.entries()) {
+      if (timestamps.every((ts) => now - ts >= RATE_LIMIT_WINDOW_MS)) {
+        ipRequestTimestamps.delete(key);
+      }
+    }
+  }
+  return false;
+}
+
 function jsonResponse(body: { ok?: boolean; error?: string }, status: number) {
   return Response.json(body, {
     status,
@@ -36,6 +70,14 @@ export const Route = createFileRoute("/api/advertising-request")({
 
         if (!request.headers.get("content-type")?.includes("application/json")) {
           return jsonResponse({ error: "Invalid request format." }, 415);
+        }
+
+        const clientIp = getClientIp(request);
+        if (isRateLimited(clientIp)) {
+          return jsonResponse(
+            { error: "ඔබ ඉතා ඉක්මනින් ඉල්ලීම් කිහිපයක් යවා ඇත. මිනිත්තු කිහිපයකින් නැවත උත්සාහ කරන්න." },
+            429,
+          );
         }
 
         let body: AdvertisingRequest;

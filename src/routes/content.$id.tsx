@@ -314,8 +314,8 @@ function buildContentHead({
 
 export const Route = createFileRoute("/content/$id")({
   loader: async ({ params: { id } }) => fetchContentData(id),
-  // Reuse public detail data on repeat client-side visits for five minutes.
-  staleTime: 5 * 60 * 1000,
+  // Reuse public detail data on repeat client-side visits for 60 minutes.
+  staleTime: 60 * 60 * 1000,
   head: buildContentHead,
   component: ContentPage,
   errorComponent: ({ error }) => (

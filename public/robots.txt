@@ -1,6 +1,59 @@
+User-agent: Googlebot
+Allow: /
+Disallow: /search
+Disallow: /api/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /search
+Disallow: /api/
+
+# Allow AI search & citation crawlers so AI assistants can recommend PixelPopLK subtitles
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /search
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /search
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /search
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+
+# Block aggressive SEO/spam scrapers
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
+
+User-agent: BLEXBot
+Disallow: /
+
+User-agent: DataForSeoBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
 User-agent: *
 Allow: /
-Disallow: /manage-admin
 Disallow: /search
 Disallow: /api/
 

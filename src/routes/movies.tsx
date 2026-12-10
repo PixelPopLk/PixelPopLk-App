@@ -82,8 +82,8 @@ export const Route = createFileRoute("/movies")({
     genre: search.genre ?? "All",
   }),
   loader: async ({ deps }) => fetchMoviesPage(deps.genre, (deps.page - 1) * PAGE_SIZE, deps.page),
-  // Reuse this catalogue response during client-side navigation for five minutes.
-  staleTime: 5 * 60 * 1000,
+  // Reuse this catalogue response during client-side navigation for 60 minutes.
+  staleTime: 60 * 60 * 1000,
   head: ({ match }) => {
     const page = Math.max(1, match.search.page ?? 1);
     const pageSuffix = page > 1 ? ` - Page ${page}` : "";

@@ -51,7 +51,7 @@ async function fetchGenreContent(genreParam: string): Promise<Subtitle[]> {
 }
 
 export const Route = createFileRoute("/genres/$genre")({
-  staleTime: 5 * 60 * 1000,
+  staleTime: 60 * 60 * 1000,
   loader: async ({ params }) => {
     if (!ALL_GENRES.includes(params.genre.toLowerCase())) throw notFound();
     const data = await fetchGenreContent(params.genre);

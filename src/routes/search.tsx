@@ -66,7 +66,7 @@ export const Route = createFileRoute("/search")({
   validateSearch: (search) => searchParamsSchema.parse(search),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => fetchSearchResults(deps.q, deps.type),
-  staleTime: 2 * 60 * 1000,
+  staleTime: 60 * 60 * 1000,
   head: () => ({
     meta: [
       { title: "Search Sinhala Subtitles | PixelPopLK" },

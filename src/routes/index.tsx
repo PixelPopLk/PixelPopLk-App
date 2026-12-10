@@ -109,7 +109,7 @@ export const Route = createFileRoute("/")({
   // downloading the entire catalogue for every URL change.
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => fetchHomepageSubtitles(deps),
-  staleTime: 5 * 60 * 1000,
+  staleTime: 60 * 60 * 1000,
   head: ({ match }) => {
     const search = match.search;
     const hasFilterParams = Boolean(

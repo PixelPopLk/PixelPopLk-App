@@ -33,7 +33,7 @@ async function fetchLatestReleases(): Promise<Subtitle[]> {
 
 export const Route = createFileRoute("/latest")({
   loader: async () => fetchLatestReleases(),
-  staleTime: 5 * 60 * 1000,
+  staleTime: 60 * 60 * 1000,
   head: () => ({
     meta: [
       { title: "Latest Sinhala Subtitles | New Movie & Series Releases | PixelPopLK" },

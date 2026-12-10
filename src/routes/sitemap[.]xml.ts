@@ -75,7 +75,23 @@ function pickCanonicalSeriesRow(episodes: any[]) {
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        const edgeCache =
+          typeof caches !== "undefined"
+            ? (caches as unknown as { default?: Cache }).default
+            : undefined;
+        const cacheKey = new Request(`${BASE_URL}/sitemap.xml`, { method: "GET" });
+
+        if (edgeCache) {
+          try {
+            const cachedResponse = await edgeCache.match(cacheKey);
+            if (cachedResponse) return cachedResponse;
+          } catch {
+            // Ignore cache read failures and fall through to generation.
+          }
+        }
+        void request;
+
         // Supabase/PostgREST commonly caps a single REST response at 1,000 rows.
         // Page through the catalog so the sitemap keeps all subtitle URLs as the
         // library grows instead of silently dropping older entries.
@@ -299,13 +315,23 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         lastKnownGoodSitemap = xml;
 
-        return new Response(xml, {
+        const response = new Response(xml, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
             "Cache-Control": "public, max-age=21600, s-maxage=21600, stale-while-revalidate=86400",
             "CDN-Cache-Control": "public, max-age=21600, s-maxage=21600, stale-while-revalidate=86400",
           },
         });
+
+        if (edgeCache) {
+          try {
+            await edgeCache.put(cacheKey, response.clone());
+          } catch {
+            // Ignore cache write errors.
+          }
+        }
+
+        return response;
       },
     },
   },
