@@ -16,7 +16,6 @@ import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 const CLICK_AD_COOLDOWN_MS = 60_000;
-const AD_NETWORK_PROBE_URL = "https://acorntar.com/9dd5c8b0fb237459ed96d9d5952c404d/invoke.js";
 // Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
@@ -108,14 +107,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       return {
         "Cache-Control": "no-store",
         "CDN-Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow",
       };
     }
 
     return {
       "Cache-Control":
-        "public, max-age=60, stale-while-revalidate=86400, stale-if-error=86400",
+        "public, max-age=300, stale-while-revalidate=86400, stale-if-error=86400",
       "CDN-Cache-Control":
-        "public, max-age=600, stale-while-revalidate=86400, stale-if-error=86400",
+        "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
     };
   },
   head: () => ({
@@ -131,6 +131,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/logo.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/logo.png" },
       { rel: "manifest", href: "/manifest.json" },
+      { rel: "alternate", type: "text/plain", href: "/llms.txt", title: "LLM Information" },
       { rel: "stylesheet", href: appCss },
     ],
   }),
@@ -144,12 +145,13 @@ const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "PixelPopLK",
+  "alternateName": ["PixelPop LK", "සිංහල උපසිරැසි", "Sinhala Subtitles"],
   "url": "https://pixelpoplk.pages.dev",
-  "description": "Premium Sinhala subtitles for movies and TV series. Curated, fast, and secure downloads.",
+  "description": "Free Sinhala subtitles (.srt / .zip) for movies and TV series in Sri Lanka. Curated, fast, and direct or Telegram downloads.",
   "inLanguage": ["en", "si"],
   "potentialAction": {
     "@type": "SearchAction",
-    "target": "https://pixelpoplk.pages.dev/?q={search_term_string}",
+    "target": "https://pixelpoplk.pages.dev/search?q={search_term_string}",
     "query-input": "required name=search_term_string",
   },
 };
@@ -234,25 +236,24 @@ function RootComponent() {
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
   const [adBlockDetected, setAdBlockDetected] = useState(false);
-  const [vpnDetected, setVpnDetected] = useState(false);
 
   useEffect(() => {
     const isSearchBot =
       typeof navigator !== "undefined" &&
       (navigator.webdriver ||
-        /bot|crawl|spider|google|bing|slurp|duckduckgo|yandex|baidu|lighthouse|pagespeed/i.test(
+        /googlebot|google-inspectiontool|adsbot-google|storebot-google|mediapartners-google|googleother|bingbot|duckduckbot|applebot|slurp|yandexbot|baiduspider|oai-searchbot|chatgpt-user|perplexitybot|claude-searchbot|chrome-lighthouse|pagespeed/i.test(
           navigator.userAgent,
         ));
 
     if (isAdminPage || isSearchBot) {
       setAdBlockDetected(false);
-      setVpnDetected(false);
       return;
     }
 
     let cancelled = false;
+    let baitScript: HTMLScriptElement | null = null;
 
-    // 1. CSS bait check (catches cosmetic adblockers)
+    // 1. CSS bait check (catches cosmetic adblockers & adblock browsers)
     const baitClasses = [
       "adsbox",
       "ad-placement",
@@ -273,6 +274,19 @@ function RootComponent() {
       document.body.appendChild(bait);
       return bait;
     });
+
+    const confirmSameOriginOnline = async () => {
+      try {
+        const selfCheck = await fetch("/robots.txt", {
+          method: "HEAD",
+          cache: "no-store",
+        });
+        return selfCheck.ok;
+      } catch {
+        // Network itself is down — do not falsely lock out normal visitors.
+        return false;
+      }
+    };
 
     const detectAdBlocker = async () => {
       const hiddenBaitCount = baits.filter((bait) => {
@@ -297,67 +311,50 @@ function RootComponent() {
         return;
       }
 
-      // 2. Network-level probe (catches uBlock network filters, Brave Shields, AdGuard DNS)
-      // Only flag when online and same-origin /robots.txt succeeds, preventing outage false positives.
+      // 2. Same-origin /ads.js bait script check (catches uBlock Origin, AdGuard, Brave Shields, etc.)
+      // Avoids external ad-domain probes so normal ISP/DNS/network conditions never cause false positives.
       if (navigator.onLine) {
-        try {
-          await fetch(AD_NETWORK_PROBE_URL, {
-            method: "HEAD",
-            mode: "no-cors",
-            cache: "no-store",
-          });
-          if (!cancelled) setAdBlockDetected(false);
-        } catch {
-          try {
-            const selfCheck = await fetch("/robots.txt", {
-              method: "HEAD",
-              cache: "no-store",
-            });
-            if (!cancelled && selfCheck.ok) {
-              setAdBlockDetected(true);
-            }
-          } catch {
-            // Network itself is down — do not falsely lock out the visitor.
-          }
-        }
-      }
-    };
+        const win = window as Window & { __pxlAdBaitLoaded?: boolean };
+        win.__pxlAdBaitLoaded = false;
 
-    // 3. Free Cloudflare /cdn-cgi/trace VPN check (detects WARP or SL timezone + foreign IP)
-    const detectVpn = async () => {
-      try {
-        const res = await fetch("/cdn-cgi/trace", { cache: "no-store" });
-        if (!res.ok || cancelled) return;
-        const text = await res.text();
-        const loc = text.match(/^loc=([A-Z]{2})/m)?.[1];
-        const warp = text.match(/^warp=(\w+)/m)?.[1];
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const isSlTimezone = tz === "Asia/Colombo";
-        const isWarp = warp === "on" || warp === "plus";
-        if (!cancelled && (isWarp || (isSlTimezone && loc && loc !== "LK"))) {
-          setVpnDetected(true);
+        const scriptLoaded = await new Promise<boolean>((resolve) => {
+          const script = document.createElement("script");
+          baitScript = script;
+          script.src = `/ads.js?t=${Date.now()}`;
+          script.async = true;
+          script.onload = () => resolve(win.__pxlAdBaitLoaded === true);
+          script.onerror = () => resolve(false);
+          document.head.appendChild(script);
+        });
+
+        baitScript?.remove();
+        baitScript = null;
+        if (cancelled) return;
+
+        if (scriptLoaded) {
+          setAdBlockDetected(false);
+        } else if (await confirmSameOriginOnline()) {
+          if (!cancelled) setAdBlockDetected(true);
         }
-      } catch {
-        // Ignore on local dev or non-Cloudflare environments.
       }
     };
 
     const timer = window.setTimeout(() => {
       void detectAdBlocker();
-      void detectVpn();
     }, 500);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       baits.forEach((bait) => bait.remove());
+      baitScript?.remove();
     };
   }, [isAdminPage, location.pathname]);
 
   // Open a smartlink for eligible site clicks, with a shared 60-second
   // cooldown. Sidebar.tsx uses the same storage key to prevent duplicate opens.
   useEffect(() => {
-    if (isAdminPage || adBlockDetected || vpnDetected) return;
+    if (isAdminPage || adBlockDetected) return;
 
     const handleGlobalClick = (event: MouseEvent) => {
       if (
@@ -428,13 +425,13 @@ function RootComponent() {
 
     document.addEventListener("click", handleGlobalClick);
     return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, adBlockDetected, vpnDetected]);
+  }, [isAdminPage, adBlockDetected]);
 
   const retryAfterDisablingGate = () => {
     window.location.reload();
   };
 
-  const gateActive = (adBlockDetected || vpnDetected) && !isAdminPage;
+  const gateActive = adBlockDetected && !isAdminPage;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -450,12 +447,10 @@ function RootComponent() {
         >
           <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-2xl">
             <h2 id="adblock-gate-title" className="text-xl font-bold text-foreground">
-              {vpnDetected ? "VPN / Proxy Detected!" : "Adblocker Detected!"}
+              Adblocker Detected!
             </h2>
             <p id="adblock-gate-description" className="mt-3 text-sm leading-6 text-muted-foreground">
-              {vpnDetected
-                ? "කරුණාකර VPN / Proxy ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your VPN to continue.)"
-                : "කරුණාකර Adblocker ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your adblocker to support free subtitles.)"}
+              කරුණාකර Adblocker ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your adblocker to support free subtitles.)
             </p>
             <button
               type="button"
