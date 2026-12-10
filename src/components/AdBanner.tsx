@@ -125,7 +125,8 @@ export default function AdBanner({
           </script>
           <script
             type="text/javascript"
-            src="https://acorntar.com/${selectedKey}/invoke.js"
+            data-cfasync="false"
+            src="https://bancadeltempoidea.org/22/${selectedKey}"
           ></script>
         </body>
       </html>
