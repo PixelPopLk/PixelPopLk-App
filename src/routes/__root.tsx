@@ -444,6 +444,8 @@ function RootComponent() {
 
     const handleGlobalClick = (event: MouseEvent) => {
       if (isAdminPathname(window.location.pathname)) return;
+      const win = window as Window & { __pxlIsSeriesLanding?: boolean };
+      if (win.__pxlIsSeriesLanding) return;
 
       const target = event.target;
       if (!(target instanceof Element)) return;
