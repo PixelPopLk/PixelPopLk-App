@@ -376,14 +376,6 @@ function RootComponent() {
   useEffect(() => {
     const win = window as Window & { __pxlAdsterraInjected?: boolean };
 
-    if (isAdScriptExcludedPage) {
-      if (win.__pxlAdsterraInjected) {
-        win.__pxlAdsterraInjected = false;
-        window.location.reload();
-      }
-      return;
-    }
-
     // Intercept same-tab links into download/admin routes before the ad script
     // sees the click, then perform a full navigation into the ad-free document.
     const guardExcludedPageNavigation = (event: MouseEvent) => {
@@ -425,15 +417,18 @@ function RootComponent() {
     // run for navigation into a page where popunders are not permitted.
     window.addEventListener("click", guardExcludedPageNavigation, true);
 
-    const script = document.createElement("script");
-    script.setAttribute("data-cfasync", "false");
-    script.src = POPUNDER_SCRIPT_URL;
-    document.head.appendChild(script);
-    win.__pxlAdsterraInjected = true;
+    let script: HTMLScriptElement | null = null;
+    if (!isAdScriptExcludedPage) {
+      script = document.createElement("script");
+      script.setAttribute("data-cfasync", "false");
+      script.src = POPUNDER_SCRIPT_URL;
+      document.head.appendChild(script);
+      win.__pxlAdsterraInjected = true;
+    }
 
     return () => {
       window.removeEventListener("click", guardExcludedPageNavigation, true);
-      script.remove();
+      script?.remove();
     };
   }, [isAdScriptExcludedPage]);
 
