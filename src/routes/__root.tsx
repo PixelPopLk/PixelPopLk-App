@@ -428,8 +428,13 @@ function RootComponent() {
 
     const handleGlobalClick = (event: MouseEvent) => {
       if (isAdminPathname(window.location.pathname)) return;
-      const win = window as Window & { __pxlIsSeriesLanding?: boolean };
-      if (win.__pxlIsSeriesLanding) return;
+      const win = window as Window & { __pxlIsMovieContent?: boolean };
+      // /content is shared by movie and series pages. Only resolved Movie
+      // pages may use the legacy Directyp click popup; series and unresolved
+      // content pages must never fall through to Directyp.
+      if (window.location.pathname.startsWith("/content/") && win.__pxlIsMovieContent !== true) {
+        return;
+      }
 
       const target = event.target;
       if (!(target instanceof Element)) return;
