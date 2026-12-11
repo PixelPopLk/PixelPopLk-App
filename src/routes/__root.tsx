@@ -137,23 +137,32 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
     };
   },
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Free Sinhala Subtitles for Movies & TV Series | සිංහල උපසිරැසි | Sinhala Sub" },
-      { name: "theme-color", content: "#0e0e12" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-    ],
-    links: [
-      { rel: "icon", href: "/logo.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/logo.png" },
-      { rel: "manifest", href: "/manifest.json" },
-      { rel: "alternate", type: "text/plain", href: "/llms.txt", title: "LLM Information" },
-      { rel: "stylesheet", href: appCss },
-    ],
-  }),
+  head: ({ matches }) => {
+    const pathname = matches.at(-1)?.pathname ?? "/";
+    const shouldLoadPopunder = !isAdScriptExcludedPathname(pathname);
+
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: "Free Sinhala Subtitles for Movies & TV Series | සිංහල උපසිරැසි | Sinhala Sub" },
+        { name: "theme-color", content: "#0e0e12" },
+        { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      ],
+      links: [
+        { rel: "icon", href: "/logo.png", type: "image/png" },
+        { rel: "apple-touch-icon", href: "/logo.png" },
+        { rel: "manifest", href: "/manifest.json" },
+        { rel: "alternate", type: "text/plain", href: "/llms.txt", title: "LLM Information" },
+        { rel: "stylesheet", href: appCss },
+      ],
+      // Popunder scripts belong in the document head, before </head>, per Adsterra.
+      scripts: shouldLoadPopunder
+        ? [{ src: POPUNDER_SCRIPT_URL, ...{ "data-cfasync": "false" } }]
+        : [],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -370,15 +379,11 @@ function RootComponent() {
     };
   }, [isAdminPage, location.pathname]);
 
-  // Load the Adsterra popunder only on public pages without download buttons.
-  // If SPA navigation ever reaches an excluded page after injection, reload the
-  // document to discard any event listeners installed by the third-party script.
+  // Adsterra is emitted by route head metadata. Force a document navigation
+  // whenever crossing between ad-eligible and excluded route groups so scripts
+  // and vendor-installed listeners cannot leak across page scopes.
   useEffect(() => {
-    const win = window as Window & { __pxlAdsterraInjected?: boolean };
-
-    // Intercept same-tab links into download/admin routes before the ad script
-    // sees the click, then perform a full navigation into the ad-free document.
-    const guardExcludedPageNavigation = (event: MouseEvent) => {
+    const guardAdScopeNavigation = (event: MouseEvent) => {
       if (
         event.button !== 0 ||
         event.metaKey ||
@@ -401,36 +406,20 @@ function RootComponent() {
         return;
       }
 
-      if (
-        destination.origin !== window.location.origin ||
-        !isAdScriptExcludedPathname(destination.pathname)
-      ) {
-        return;
-      }
+      if (destination.origin !== window.location.origin) return;
+
+      const currentPageIsExcluded = isAdScriptExcludedPathname(window.location.pathname);
+      const destinationIsExcluded = isAdScriptExcludedPathname(destination.pathname);
+      if (!currentPageIsExcluded && !destinationIsExcluded) return;
 
       event.preventDefault();
       event.stopImmediatePropagation();
       window.location.assign(destination.href);
     };
 
-    // Register before injecting the vendor script so its click handlers cannot
-    // run for navigation into a page where popunders are not permitted.
-    window.addEventListener("click", guardExcludedPageNavigation, true);
-
-    let script: HTMLScriptElement | null = null;
-    if (!isAdScriptExcludedPage) {
-      script = document.createElement("script");
-      script.setAttribute("data-cfasync", "false");
-      script.src = POPUNDER_SCRIPT_URL;
-      document.head.appendChild(script);
-      win.__pxlAdsterraInjected = true;
-    }
-
-    return () => {
-      window.removeEventListener("click", guardExcludedPageNavigation, true);
-      script?.remove();
-    };
-  }, [isAdScriptExcludedPage]);
+    window.addEventListener("click", guardAdScopeNavigation, true);
+    return () => window.removeEventListener("click", guardAdScopeNavigation, true);
+  }, []);
 
   // Keep the existing Directyp click ad on subtitle/episode download pages only.
   // The actual Download buttons keep their dedicated five-second flow below.
