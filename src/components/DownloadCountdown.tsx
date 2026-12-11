@@ -10,10 +10,8 @@ import {
 } from "lucide-react";
 import { logDownload } from "@/integrations/supabase/client";
 
-const MONETAG_URL =
+const DOWNLOAD_AD_URL =
   "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const ADSTERRA_URL =
-  "https://asiafilm.org/4/20b07ce2b76b7238eae7acf49dd3a534";
 
 const REQUIRED_AD_SECONDS = 5;
 const RELOCK_DELAY_MS = 30 * 1000; // Download click කළ පසු නැවත Lock වීමට තත්පර 30ක්
@@ -22,7 +20,7 @@ const MIN_AD_RETURN_MS = REQUIRED_AD_SECONDS * 1000;
 const AD_POPUP_FALLBACK_MS = 8 * 1000;
 const DOWNLOAD_STATUS_SECONDS = 10;
 
-const getRandomAdUrl = () => (Math.random() < 0.5 ? MONETAG_URL : ADSTERRA_URL);
+const getDownloadAdUrl = () => DOWNLOAD_AD_URL;
 
 // 🟢 Safe URL Validator: ඕනෑම වලංගු HTTP / HTTPS link එකකට ඉඩ දීම
 export function isSafeUrl(url: string | null | undefined): boolean {
@@ -641,7 +639,7 @@ export function DownloadButton({
       }
 
       setState("awaiting-ad-return");
-      const activeAdUrl = getRandomAdUrl();
+      const activeAdUrl = getDownloadAdUrl();
       // Open a blank tab synchronously during the user gesture, then detach
       // it from this page before navigating to the ad URL. Using "noopener"
       // in the window.open features can return null even when the tab opened,
