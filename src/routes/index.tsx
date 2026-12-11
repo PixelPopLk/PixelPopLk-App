@@ -225,13 +225,6 @@ function HomePage() {
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>([]);
 
-  // Monetag Timer States
-  const [modalOpen, setModalOpen] = useState(false);
-  const [countdown, setCountdown] = useState(5);
-  const [targetId, setTargetId] = useState<string | null>(null);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const completedRef = useRef(false);
-
   // Request Subtitle Form States
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [requestTitle, setRequestTitle] = useState("");
@@ -380,19 +373,6 @@ function HomePage() {
     }
   };
 
-  const handleDownloadClick = (id: string) => {
-    completedRef.current = false;
-    setTargetId(id);
-    setCountdown(5);
-    setModalOpen(true);
-    
-    const adUrl = Math.random() < 0.5
-      ? "https://uplcm.com/4/12442753"
-      : "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-    
-    window.open(adUrl, "_blank");
-  };
-
   const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requestTitle.trim()) return;
@@ -424,32 +404,6 @@ function HomePage() {
       setTimeout(() => setRequestModalOpen(false), 2500);
     }
   };
-
-  useEffect(() => {
-    if (!modalOpen) {
-      if (timerRef.current) clearInterval(timerRef.current);
-      return;
-    }
-
-    timerRef.current = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          completedRef.current = true;
-          setModalOpen(false);
-          if (targetId) {
-            navigate({ to: "/content/$id", params: { id: targetId } });
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [modalOpen, targetId, navigate]);
 
   const collectionSchema = useMemo(() => {
     if (!filtered || filtered.length === 0) return null;
@@ -498,7 +452,6 @@ function HomePage() {
         slide={slide} 
         setSlide={setSlide} 
         loading={isLoading} 
-        onDownload={handleDownloadClick} 
       />
 
       {(savedItems.length > 0 || recentItems.length > 0) && (
@@ -779,45 +732,6 @@ function HomePage() {
         )}
       
 
-      {/* 🟢 Clean Countdown Modal (Alerts සහ freeze ඉවත් කර ඇත) */}
-      {modalOpen && (
-          <div
-            data-no-ad="true"
-            className="fixed inset-0 bg-background/80 backdrop-blur-md z-50 flex items-center justify-center p-4 cursor-default"
-          >
-            <div className="bg-card border border-border p-6 sm:p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
-            >
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-primary/15 grid place-items-center mb-4 animate-bounce">
-                <Sparkles className="w-8 h-8 text-primary animate-pulse" />
-              </div>
-
-              <h3 className="text-xl font-bold tracking-tight">Loading Content...</h3>
-              <p className="text-muted-foreground text-sm mt-2">
-                Please wait a moment while we prepare your page.
-              </p>
-
-              <div className="my-6 flex items-center justify-center relative h-20">
-                <div className="w-20 h-20 rounded-full border-4 border-primary/20 border-t-primary animate-spin absolute" />
-                <div className="w-20 h-20 rounded-full flex items-center justify-center text-3xl font-extrabold text-primary bg-muted/40">
-                  {countdown}
-                </div>
-              </div>
-
-              <p className="text-[11px] text-muted-foreground/70 bg-muted/30 py-2.5 px-3 rounded-xl border border-border leading-relaxed">
-                Loading your destination, please do not close this window.
-              </p>
-            </div>
-          </div>
-        )}
-      
     </main>
   );
 }
@@ -827,13 +741,11 @@ function Hero({
   slide,
   setSlide,
   loading,
-  onDownload,
 }: {
   featured: GridItem[];
   slide: number;
   setSlide: (i: number | ((s: number) => number)) => void;
   loading: boolean;
-  onDownload: (id: string) => void;
 }) {
   if (loading) {
     return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import AdBanner from "@/components/AdBanner";
 import { useQuery } from "@tanstack/react-query";
@@ -309,6 +309,7 @@ function buildContentHead({
       { name: "twitter:image:alt", content: `${item.showName} cover image` },
     ],
     links: [{ rel: "canonical", href: canonicalUrl }],
+    // The series page loads Adsterra after hydration in ContentPage.
   };
 }
 
@@ -359,6 +360,36 @@ function ContentPage() {
     : "";
   const yearVal = item ? (item.kind === "movie" ? item.sub.year : "") : "";
   const isSeries = item?.kind === "series";
+
+  useEffect(() => {
+    if (!isSeries) return;
+
+    // Series detail pages are the only /content/* pages that receive Adsterra.
+    // Use the same document-level marker as the root loader to prevent duplicates.
+    if (
+      document.querySelector('script[data-pxl-adsterra="true"]')
+    ) {
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
+    script.setAttribute("data-cfasync", "false");
+    script.setAttribute("data-pxl-adsterra", "true");
+    document.head.appendChild(script);
+  }, [isSeries]);
+
+  // Mark series landing pages before click handlers can classify this
+  // /content route as a Directyp download page.
+  useLayoutEffect(() => {
+    const win = window as Window & { __pxlIsMovieContent?: boolean };
+    // The global Directyp click popup is allowed only after this content
+    // record is resolved and confirmed to be a Movie (never a Series).
+    win.__pxlIsMovieContent = item?.kind === "movie";
+    return () => {
+      win.__pxlIsMovieContent = false;
+    };
+  }, [item?.kind]);
 
   // 🟢 Google Breadcrumb Schema
   const breadcrumbSchema = item

@@ -10,33 +10,6 @@ import {
 } from "@/components/ui/accordion";
 import { TelegramIcon, FacebookIcon } from "./SocialIcons";
 
-// Sidebar click-triggered ad destination
-const SIDEBAR_CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-
-const AD_COOLDOWN_MS = 60_000; // තත්පර 60ක Cooldown කාලය (better UX + higher session retention)
-const LAST_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
-
-const getRandomAdUrl = () => SIDEBAR_CLICK_AD_URL;
-
-// 🚀 තත්පර 5කට වරක් පමණක් Ad එක Trigger වන Function එක
-const triggerAdWithCooldown = () => {
-  try {
-    const lastAdTime = localStorage.getItem(LAST_AD_STORAGE_KEY);
-    const now = Date.now();
-
-    // මුල්ම වතාවේ හෝ අවසන් Ad එකෙන් තත්පර 5ක් ගතවී ඇත්නම් පමණක් Ad එක Open කිරීම
-    if (!lastAdTime || now - parseInt(lastAdTime, 10) >= AD_COOLDOWN_MS) {
-      localStorage.setItem(LAST_AD_STORAGE_KEY, String(now));
-      
-      const activeAdUrl = getRandomAdUrl();
-      const w = window.open(activeAdUrl, "_blank", "noopener");
-      if (w) w.opener = null;
-    }
-  } catch {
-    /* noop */
-  }
-};
-
 const MOVIE_GENRES = ["Action", "Sci-Fi", "Horror", "Thriller", "Comedy", "Romance", "Drama"];
 const TV_GENRES = ["Action", "Drama", "Mystery", "Animation", "Crime", "Sci-Fi", "Comedy"];
 
@@ -48,9 +21,6 @@ export function Sidebar({ onClose }: SidebarProps) {
   const navigate = useNavigate();
 
   const handleCategoryClick = (genre: string) => {
-    // 🎯 Genre එකක් click කරපු ගමන් Ad එක Trigger වේ (Cooldown පරීක්ෂා කර)
-    triggerAdWithCooldown();
-
     navigate({
       to: "/genres/$genre",
       params: {
@@ -61,15 +31,11 @@ export function Sidebar({ onClose }: SidebarProps) {
   };
 
   const handleRouteClick = (toPath: string) => {
-    triggerAdWithCooldown();
     navigate({ to: toPath as any });
     onClose();
   };
 
   const handleHomeClick = () => {
-    // 🎯 Home click කළ විටත් අවශ්‍ය නම් Ad එක Trigger වේ
-    triggerAdWithCooldown();
-
     navigate({
       to: "/",
       search: {
