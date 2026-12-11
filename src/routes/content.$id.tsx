@@ -56,6 +56,7 @@ import { buildSeoDescription } from "@/lib/seo";
 
 const BASE_URL = "https://pixelpoplk.pages.dev";
 const DEFAULT_SHARE_IMAGE = `${BASE_URL}/og-banner.png`;
+const POPUNDER_SCRIPT_URL = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
 
 // 🟢 ආරක්ෂාව: download_link සහ telegram_link මෙතනින් select කරන්නේ නෑ (Bulk Scraping වැළැක්වීමට)
 const SAFE_COLUMNS =
@@ -309,6 +310,8 @@ function buildContentHead({
       { name: "twitter:image:alt", content: `${item.showName} cover image` },
     ],
     links: [{ rel: "canonical", href: canonicalUrl }],
+    // Only TV-series landing pages receive the Popunder script.
+    scripts: [{ src: POPUNDER_SCRIPT_URL, ...{ "data-cfasync": "false" } }],
   };
 }
 
@@ -367,26 +370,6 @@ function ContentPage() {
     win.__pxlIsSeriesLanding = Boolean(isSeries);
     return () => {
       win.__pxlIsSeriesLanding = false;
-    };
-  }, [isSeries]);
-
-  // TV Series landing pages (season/episode lists) may load the Adsterra
-  // popunder. Movie detail/download pages must remain ad-script-free.
-  useEffect(() => {
-    if (!isSeries) return;
-
-    const win = window as Window & { __pxlAdsterraInjected?: boolean };
-    const script = document.createElement("script");
-    script.setAttribute("data-cfasync", "false");
-    script.src = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
-    document.head.appendChild(script);
-    win.__pxlAdsterraInjected = true;
-
-    // Keep the flag set after removing the script: the root route detects
-    // navigation into excluded pages and performs a full reload to discard
-    // any vendor listeners attached to the previous document.
-    return () => {
-      script.remove();
     };
   }, [isSeries]);
 
