@@ -366,12 +366,14 @@ function ContentPage() {
   // Mark series landing pages before click handlers can classify this
   // /content route as a Directyp download page.
   useLayoutEffect(() => {
-    const win = window as Window & { __pxlIsSeriesLanding?: boolean };
-    win.__pxlIsSeriesLanding = Boolean(isSeries);
+    const win = window as Window & { __pxlIsMovieContent?: boolean };
+    // The global Directyp click popup is allowed only after this content
+    // record is resolved and confirmed to be a Movie (never a Series).
+    win.__pxlIsMovieContent = item?.kind === "movie";
     return () => {
-      win.__pxlIsSeriesLanding = false;
+      win.__pxlIsMovieContent = false;
     };
-  }, [isSeries]);
+  }, [item?.kind]);
 
   // 🟢 Google Breadcrumb Schema
   const breadcrumbSchema = item
