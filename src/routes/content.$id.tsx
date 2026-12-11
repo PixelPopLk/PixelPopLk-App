@@ -360,6 +360,26 @@ function ContentPage() {
   const yearVal = item ? (item.kind === "movie" ? item.sub.year : "") : "";
   const isSeries = item?.kind === "series";
 
+  // TV Series landing pages (season/episode lists) may load the Adsterra
+  // popunder. Movie detail/download pages must remain ad-script-free.
+  useEffect(() => {
+    if (!isSeries) return;
+
+    const win = window as Window & { __pxlAdsterraInjected?: boolean };
+    const script = document.createElement("script");
+    script.setAttribute("data-cfasync", "false");
+    script.src = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
+    document.head.appendChild(script);
+    win.__pxlAdsterraInjected = true;
+
+    // Keep the flag set after removing the script: the root route detects
+    // navigation into excluded pages and performs a full reload to discard
+    // any vendor listeners attached to the previous document.
+    return () => {
+      script.remove();
+    };
+  }, [isSeries]);
+
   // 🟢 Google Breadcrumb Schema
   const breadcrumbSchema = item
     ? {
