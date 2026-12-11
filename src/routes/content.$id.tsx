@@ -56,7 +56,6 @@ import { buildSeoDescription } from "@/lib/seo";
 
 const BASE_URL = "https://pixelpoplk.pages.dev";
 const DEFAULT_SHARE_IMAGE = `${BASE_URL}/og-banner.png`;
-const POPUNDER_SCRIPT_URL = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
 
 // 🟢 ආරක්ෂාව: download_link සහ telegram_link මෙතනින් select කරන්නේ නෑ (Bulk Scraping වැළැක්වීමට)
 const SAFE_COLUMNS =
@@ -310,8 +309,7 @@ function buildContentHead({
       { name: "twitter:image:alt", content: `${item.showName} cover image` },
     ],
     links: [{ rel: "canonical", href: canonicalUrl }],
-    // Only TV-series landing pages receive the Popunder script.
-    scripts: [{ src: POPUNDER_SCRIPT_URL, ...{ "data-cfasync": "false" } }],
+    // The series page loads Adsterra after hydration in ContentPage.
   };
 }
 
@@ -362,6 +360,24 @@ function ContentPage() {
     : "";
   const yearVal = item ? (item.kind === "movie" ? item.sub.year : "") : "";
   const isSeries = item?.kind === "series";
+
+  useEffect(() => {
+    if (!isSeries) return;
+
+    // Series detail pages are the only /content/* pages that receive Adsterra.
+    // Use the same document-level marker as the root loader to prevent duplicates.
+    if (
+      document.querySelector('script[data-pxl-adsterra="true"]')
+    ) {
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
+    script.setAttribute("data-cfasync", "false");
+    script.setAttribute("data-pxl-adsterra", "true");
+    document.head.appendChild(script);
+  }, [isSeries]);
 
   // Mark series landing pages before click handlers can classify this
   // /content route as a Directyp download page.
