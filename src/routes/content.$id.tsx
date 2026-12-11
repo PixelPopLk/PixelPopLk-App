@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import AdBanner from "@/components/AdBanner";
 import { useQuery } from "@tanstack/react-query";
@@ -360,16 +360,22 @@ function ContentPage() {
   const yearVal = item ? (item.kind === "movie" ? item.sub.year : "") : "";
   const isSeries = item?.kind === "series";
 
+  // Mark series landing pages before click handlers can classify this
+  // /content route as a Directyp download page.
+  useLayoutEffect(() => {
+    const win = window as Window & { __pxlIsSeriesLanding?: boolean };
+    win.__pxlIsSeriesLanding = Boolean(isSeries);
+    return () => {
+      win.__pxlIsSeriesLanding = false;
+    };
+  }, [isSeries]);
+
   // TV Series landing pages (season/episode lists) may load the Adsterra
   // popunder. Movie detail/download pages must remain ad-script-free.
   useEffect(() => {
     if (!isSeries) return;
 
-    const win = window as Window & {
-      __pxlAdsterraInjected?: boolean;
-      __pxlIsSeriesLanding?: boolean;
-    };
-    win.__pxlIsSeriesLanding = true;
+    const win = window as Window & { __pxlAdsterraInjected?: boolean };
     const script = document.createElement("script");
     script.setAttribute("data-cfasync", "false");
     script.src = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
@@ -380,7 +386,6 @@ function ContentPage() {
     // navigation into excluded pages and performs a full reload to discard
     // any vendor listeners attached to the previous document.
     return () => {
-      win.__pxlIsSeriesLanding = false;
       script.remove();
     };
   }, [isSeries]);
