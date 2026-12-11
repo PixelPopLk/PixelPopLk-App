@@ -137,10 +137,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
     };
   },
-  head: ({ matches }) => {
-    const pathname = matches.at(-1)?.pathname ?? "/";
-    const shouldLoadPopunder = !isAdScriptExcludedPathname(pathname);
-
+  head: () => {
     return {
       meta: [
         { charSet: "utf-8" },
@@ -260,7 +257,6 @@ function RootComponent() {
   const location = useLocation();
   const isAdminPage = isAdminPathname(location.pathname);
   const isDownloadPage = isDownloadPathname(location.pathname);
-  const isAdScriptExcludedPage = isAdScriptExcludedPathname(location.pathname);
   const [adBlockDetected, setAdBlockDetected] = useState(false);
 
   useEffect(() => {
