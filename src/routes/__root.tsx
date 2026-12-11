@@ -157,10 +157,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "alternate", type: "text/plain", href: "/llms.txt", title: "LLM Information" },
         { rel: "stylesheet", href: appCss },
       ],
-      // Popunder scripts belong in the document head, before </head>, per Adsterra.
-      scripts: shouldLoadPopunder
-        ? [{ src: POPUNDER_SCRIPT_URL, ...{ "data-cfasync": "false" } }]
-        : [],
+      // Adsterra is inserted into document.head by RootComponent after hydration.
+      // This avoids relying on route-head script reconciliation during client navigation.
     };
   },
   shellComponent: RootShell,
@@ -264,6 +262,23 @@ function RootComponent() {
   const isDownloadPage = isDownloadPathname(location.pathname);
   const isAdScriptExcludedPage = isAdScriptExcludedPathname(location.pathname);
   const [adBlockDetected, setAdBlockDetected] = useState(false);
+
+  useEffect(() => {
+    if (isAdScriptExcludedPathname(location.pathname)) return;
+
+    // Load the provider once per document. Appending to <head> after hydration
+    // makes the script run reliably on both SSR entry and client-side routes.
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[data-pxl-adsterra="true"]',
+    );
+    if (existing) return;
+
+    const script = document.createElement("script");
+    script.src = POPUNDER_SCRIPT_URL;
+    script.setAttribute("data-cfasync", "false");
+    script.setAttribute("data-pxl-adsterra", "true");
+    document.head.appendChild(script);
+  }, [location.pathname]);
 
   useEffect(() => {
     const isSearchBot =
