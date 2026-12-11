@@ -365,7 +365,11 @@ function ContentPage() {
   useEffect(() => {
     if (!isSeries) return;
 
-    const win = window as Window & { __pxlAdsterraInjected?: boolean };
+    const win = window as Window & {
+      __pxlAdsterraInjected?: boolean;
+      __pxlIsSeriesLanding?: boolean;
+    };
+    win.__pxlIsSeriesLanding = true;
     const script = document.createElement("script");
     script.setAttribute("data-cfasync", "false");
     script.src = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
@@ -376,6 +380,7 @@ function ContentPage() {
     // navigation into excluded pages and performs a full reload to discard
     // any vendor listeners attached to the previous document.
     return () => {
+      win.__pxlIsSeriesLanding = false;
       script.remove();
     };
   }, [isSeries]);
