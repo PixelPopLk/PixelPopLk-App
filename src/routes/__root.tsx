@@ -15,12 +15,31 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const CLICK_AD_COOLDOWN_MS = 60_000;
-// Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
+const CLICK_AD_COOLDOWN_MS = 20_000;
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
+const POPUNDER_SCRIPT_URL =
+  "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
 
-function getClickAdUrl() {
-  return CLICK_AD_URL;
+function isAdminPathname(pathname: string) {
+  return pathname === "/manage-admin" || pathname.startsWith("/manage-admin/");
+}
+
+function isDownloadPathname(pathname: string) {
+  return (
+    pathname === "/content" ||
+    pathname.startsWith("/content/") ||
+    pathname === "/episode" ||
+    pathname.startsWith("/episode/")
+  );
+}
+
+function isAdScriptExcludedPathname(pathname: string) {
+  return (
+    isAdminPathname(pathname) ||
+    isDownloadPathname(pathname) ||
+    pathname === "/VerifyAd" ||
+    pathname === "/verify.html"
+  );
 }
 
 function NotFoundComponent() {
@@ -232,9 +251,9 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const location = useLocation();
-  const isAdminPage =
-    location.pathname === "/manage-admin" ||
-    location.pathname.startsWith("/manage-admin/");
+  const isAdminPage = isAdminPathname(location.pathname);
+  const isDownloadPage = isDownloadPathname(location.pathname);
+  const isAdScriptExcludedPage = isAdScriptExcludedPathname(location.pathname);
   const [adBlockDetected, setAdBlockDetected] = useState(false);
 
   useEffect(() => {
@@ -351,24 +370,86 @@ function RootComponent() {
     };
   }, [isAdminPage, location.pathname]);
 
-  // Open a smartlink for eligible site clicks, with a shared 60-second
-  // cooldown. Sidebar.tsx uses the same storage key to prevent duplicate opens.
+  // Load the Adsterra popunder only on public pages without download buttons.
+  // If SPA navigation ever reaches an excluded page after injection, reload the
+  // document to discard any event listeners installed by the third-party script.
   useEffect(() => {
-    if (isAdminPage || adBlockDetected) return;
+    const win = window as Window & { __pxlAdsterraInjected?: boolean };
 
-    const handleGlobalClick = (event: MouseEvent) => {
+    if (isAdScriptExcludedPage) {
+      if (win.__pxlAdsterraInjected) {
+        win.__pxlAdsterraInjected = false;
+        window.location.reload();
+      }
+      return;
+    }
+
+    // Intercept same-tab links into download/admin routes before the ad script
+    // sees the click, then perform a full navigation into the ad-free document.
+    const guardExcludedPageNavigation = (event: MouseEvent) => {
       if (
-        window.location.pathname === "/manage-admin" ||
-        window.location.pathname.startsWith("/manage-admin/")
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
       ) {
         return;
       }
 
       const target = event.target;
       if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || (anchor.target && anchor.target !== "_self")) return;
 
-      // Download buttons have their own ad flow. Exclude them from the
-      // site-wide smartlink popup, including clicks on nested button content.
+      let destination: URL;
+      try {
+        destination = new URL(anchor.href, window.location.href);
+      } catch {
+        return;
+      }
+
+      if (
+        destination.origin !== window.location.origin ||
+        !isAdScriptExcludedPathname(destination.pathname)
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.location.assign(destination.href);
+    };
+
+    // Register before injecting the vendor script so its click handlers cannot
+    // run for navigation into a page where popunders are not permitted.
+    window.addEventListener("click", guardExcludedPageNavigation, true);
+
+    const script = document.createElement("script");
+    script.setAttribute("data-cfasync", "false");
+    script.src = POPUNDER_SCRIPT_URL;
+    document.head.appendChild(script);
+    win.__pxlAdsterraInjected = true;
+
+    return () => {
+      window.removeEventListener("click", guardExcludedPageNavigation, true);
+      script.remove();
+    };
+  }, [isAdScriptExcludedPage]);
+
+  // Keep the existing Directyp click ad on subtitle/episode download pages only.
+  // The actual Download buttons keep their dedicated five-second flow below.
+  useEffect(() => {
+    if (!isDownloadPage || isAdminPage || adBlockDetected) return;
+
+    const handleGlobalClick = (event: MouseEvent) => {
+      if (isAdminPathname(window.location.pathname)) return;
+
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      // Download buttons have their own dedicated ad flow. Never stack a
+      // site-wide popup on top of the Direct Download / Telegram Download action.
       if (
         target.closest(
           '[data-download="true"], [data-download], [data-download-zone="true"], [data-no-ad="true"], a[download]',
@@ -396,12 +477,7 @@ function RootComponent() {
       if (targetUrl) {
         try {
           const targetPath = new URL(targetUrl, window.location.href).pathname;
-          if (
-            targetPath === "/manage-admin" ||
-            targetPath.startsWith("/manage-admin/")
-          ) {
-            return;
-          }
+          if (isAdminPathname(targetPath)) return;
         } catch {
           // Ignore malformed link targets and continue with the normal checks.
         }
@@ -418,14 +494,12 @@ function RootComponent() {
         // If storage is disabled, the popup is still only attempted on a click.
       }
 
-      // The real click keeps this user-initiated. Do not disguise or proxy the
-      // destination: extensions may still block this URL, which is expected.
-      window.open(getClickAdUrl(), "_blank", "noopener,noreferrer");
+      window.open(CLICK_AD_URL, "_blank", "noopener,noreferrer");
     };
 
     document.addEventListener("click", handleGlobalClick);
     return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, adBlockDetected]);
+  }, [isDownloadPage, isAdminPage, adBlockDetected]);
 
   const retryAfterDisablingGate = () => {
     window.location.reload();
