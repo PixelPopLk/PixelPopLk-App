@@ -2,6 +2,30 @@ import { createFileRoute } from "@tanstack/react-router";
 
 const SUPABASE_URL = "https://gilnzvsnkwrnfbwhobow.supabase.co";
 const MAX_ID = 2_147_483_647;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 30;
+const ipRequestTimestamps = new Map<string, number[]>();
+
+function isRateLimited(ip: string) {
+  const now = Date.now();
+  const recent = (ipRequestTimestamps.get(ip) ?? []).filter(
+    (ts) => now - ts < RATE_LIMIT_WINDOW_MS,
+  );
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    ipRequestTimestamps.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  ipRequestTimestamps.set(ip, recent);
+  if (ipRequestTimestamps.size > 500) {
+    for (const [key, timestamps] of ipRequestTimestamps.entries()) {
+      if (timestamps.every((ts) => now - ts >= RATE_LIMIT_WINDOW_MS)) {
+        ipRequestTimestamps.delete(key);
+      }
+    }
+  }
+  return false;
+}
 
 type DownloadRequest = {
   action?: unknown;
@@ -70,6 +94,33 @@ export const Route = createFileRoute("/api/download-link")({
           // This avoids per-event Supabase REST writes and their egress overhead.
           if (action === "diagnostic") {
             return jsonResponse({ ok: "true" }, 200);
+          }
+
+          if (action === "direct") {
+            if (isRateLimited(clientKey)) {
+              return jsonResponse({ error: "Too many download requests. Try again shortly." }, 429);
+            }
+
+            const column = variant === "telegram" ? "telegram_link" : "download_link";
+            const directResponse = await fetch(
+              `${SUPABASE_URL}/rest/v1/subtitles?id=eq.${subtitleId}&select=${column}&limit=1`,
+              { method: "GET", headers },
+            );
+
+            if (!directResponse.ok) {
+              console.error("Direct subtitle link fetch failed", directResponse.status, await directResponse.text());
+              return jsonResponse({ error: "Download link is unavailable." }, 503);
+            }
+
+            const rows = (await directResponse.json()) as Array<{
+              download_link?: unknown;
+              telegram_link?: unknown;
+            }>;
+            const rawLink = variant === "telegram" ? rows[0]?.telegram_link : rows[0]?.download_link;
+            if (typeof rawLink !== "string" || !rawLink.trim()) {
+              return jsonResponse({ error: "Download link was not found." }, 404);
+            }
+            return jsonResponse({ link: rawLink.trim() }, 200);
           }
 
           if (action === "start") {

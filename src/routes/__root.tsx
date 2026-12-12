@@ -14,25 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
-const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const CLICK_AD_COOLDOWN_MS = 20_000;
 const POPUNDER_SCRIPT_URL = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
-// Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
-const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
-
-function isDownloadPagePath(pathname: string) {
-  return (
-    pathname.startsWith("/content/") ||
-    pathname.startsWith("/episode/") ||
-    pathname === "/VerifyAd" ||
-    pathname.startsWith("/VerifyAd/") ||
-    pathname === "/verify.html"
-  );
-}
-
-function getClickAdUrl() {
-  return CLICK_AD_URL;
-}
 
 function NotFoundComponent() {
   return (
@@ -246,7 +228,6 @@ function RootComponent() {
   const isAdminPage =
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
-  const isDownloadPage = isDownloadPagePath(location.pathname);
   const [adBlockDetected, setAdBlockDetected] = useState(false);
 
   useEffect(() => {
@@ -363,112 +344,19 @@ function RootComponent() {
     };
   }, [isAdminPage, location.pathname]);
 
-  // Load the popunder script on non-download public pages; if a user navigates
-  // via SPA routing from a popunder page into a download page, reload once so
-  // third-party global click listeners from the popunder script are cleared.
+  // Load the popunder script across all public pages (excluding admin and blocked sessions).
   useEffect(() => {
-    const win = window as Window & { __pxlPopunderLoaded?: boolean };
-
-    if (isDownloadPage && win.__pxlPopunderLoaded) {
-      // Clear the popunder script's global click listeners by performing a clean
-      // hard navigation to the target download URL (never reload(), which can race to "/").
-      win.__pxlPopunderLoaded = false;
-      window.location.replace(location.href);
-      return;
-    }
-
-    if (isAdminPage || isDownloadPage || adBlockDetected) return;
+    if (isAdminPage || adBlockDetected) return;
 
     const existing = document.querySelector(`script[src="${POPUNDER_SCRIPT_URL}"]`);
-    if (existing) {
-      win.__pxlPopunderLoaded = true;
-      return;
-    }
+    if (existing) return;
 
-    win.__pxlPopunderLoaded = true;
     const script = document.createElement("script");
     script.src = POPUNDER_SCRIPT_URL;
     script.setAttribute("data-cfasync", "false");
     script.async = true;
     document.body.appendChild(script);
-  }, [isAdminPage, isDownloadPage, adBlockDetected, location.href]);
-
-  // Open a smartlink for eligible site clicks on download/movie/episode pages only,
-  // with a shared 20-second cooldown. Sidebar.tsx uses the same storage key.
-  useEffect(() => {
-    if (isAdminPage || !isDownloadPage || adBlockDetected) return;
-
-    const handleGlobalClick = (event: MouseEvent) => {
-      if (
-        window.location.pathname === "/manage-admin" ||
-        window.location.pathname.startsWith("/manage-admin/") ||
-        !isDownloadPagePath(window.location.pathname)
-      ) {
-        return;
-      }
-
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-
-      // Download buttons have their own ad flow. Exclude them from the
-      // site-wide smartlink popup, including clicks on nested button content.
-      if (
-        target.closest(
-          '[data-download="true"], [data-download], [data-download-zone="true"], [data-no-ad="true"], a[download]',
-        )
-      ) {
-        return;
-      }
-
-      const isInsidePopup = target.closest(
-        '[role="dialog"], [role="alertdialog"], [aria-modal="true"], ' +
-          ".modal, .dialog, .popup, [data-radix-dialog-content], " +
-          "[data-sonner-toast], [data-toast], .toast, [role='alert'], " +
-          '[class*="overlay"], [class*="backdrop"], [data-no-ad="true"]',
-      );
-      if (isInsidePopup) return;
-
-      const clickable = target.closest(
-        "a, button, [role='button'], [data-clickable='true']",
-      ) as HTMLElement | null;
-      if (!clickable) return;
-
-      const linkElement = clickable.closest("a") as HTMLAnchorElement | null;
-      const targetUrl = linkElement?.href ?? null;
-
-      if (targetUrl) {
-        try {
-          const targetPath = new URL(targetUrl, window.location.href).pathname;
-          if (
-            targetPath === "/manage-admin" ||
-            targetPath.startsWith("/manage-admin/")
-          ) {
-            return;
-          }
-        } catch {
-          // Ignore malformed link targets and continue with the normal checks.
-        }
-      }
-
-      const now = Date.now();
-      try {
-        const lastAdTime = Number(localStorage.getItem(LAST_CLICK_AD_STORAGE_KEY) || 0);
-        if (Number.isFinite(lastAdTime) && now - lastAdTime < CLICK_AD_COOLDOWN_MS) {
-          return;
-        }
-        localStorage.setItem(LAST_CLICK_AD_STORAGE_KEY, String(now));
-      } catch {
-        // If storage is disabled, the popup is still only attempted on a click.
-      }
-
-      // The real click keeps this user-initiated. Do not disguise or proxy the
-      // destination: extensions may still block this URL, which is expected.
-      window.open(getClickAdUrl(), "_blank", "noopener,noreferrer");
-    };
-
-    document.addEventListener("click", handleGlobalClick);
-    return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, isDownloadPage, adBlockDetected]);
+  }, [isAdminPage, adBlockDetected]);
 
   const retryAfterDisablingGate = () => {
     window.location.reload();

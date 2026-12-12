@@ -570,41 +570,7 @@ function EpisodePage() {
 
                 <AdvertisingPromotion />
 
-                {/* 🟢 Download Options Guide (Subtitle vs Telegram Video) */}
-                <div className="mt-4 p-4 rounded-2xl bg-card/80 border border-border shadow-sm text-xs text-muted-foreground space-y-2.5">
-                  <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
-                    <Info className="w-4 h-4 text-primary shrink-0" />
-                    <span>Download Options Guide / බාගත කරගන්නේ කෙසේද?</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/40">
-                      <FileArchive className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <div>
-                        <span className="font-bold text-foreground block">
-                          1. Direct Download (.zip)
-                        </span>
-                        <span className="text-[11px] leading-relaxed">
-                          මෙම කථාංගයේ <b>සිංහල උපසිරැසි ගොනුව පමණක්</b> (.zip)
-                          බාගත වේ. (Subtitle File Only)
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/40">
-                      <Video className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-                      <div>
-                        <span className="font-bold text-foreground block">
-                          2. Telegram Download
-                        </span>
-                        <span className="text-[11px] leading-relaxed">
-                          කථාංගයේ <b>සම්පූර්ණ වීඩියෝව (Episode Video)</b>{" "}
-                          Telegram හරහා ලබාගත හැක. (Video File)
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 🟢 Banner Ad: Download Guide එකට පහළින් */}
+                {/* 🟢 Banner Ad */}
                 <div className="my-4">
                   <AdBanner type="300x250" />
                 </div>
