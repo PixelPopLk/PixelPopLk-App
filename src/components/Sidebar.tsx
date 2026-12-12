@@ -10,21 +10,33 @@ import {
 } from "@/components/ui/accordion";
 import { TelegramIcon, FacebookIcon } from "./SocialIcons";
 
-// Sidebar click-triggered ad destination
+// Sidebar click-triggered ad destination (download pages only)
 const SIDEBAR_CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 
-const AD_COOLDOWN_MS = 60_000; // තත්පර 60ක Cooldown කාලය (better UX + higher session retention)
+const AD_COOLDOWN_MS = 20_000; // තත්පර 20ක Cooldown කාලය
 const LAST_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
 const getRandomAdUrl = () => SIDEBAR_CLICK_AD_URL;
 
-// 🚀 තත්පර 5කට වරක් පමණක් Ad එක Trigger වන Function එක
+const isDownloadPage = () => {
+  if (typeof window === "undefined") return false;
+  const p = window.location.pathname;
+  return (
+    p.startsWith("/content/") ||
+    p.startsWith("/episode/") ||
+    p === "/VerifyAd" ||
+    p.startsWith("/VerifyAd/") ||
+    p === "/verify.html"
+  );
+};
+
+// Download/Movie/Episode පිටු වලදී පමණක් තත්පර 20කට වරක් Ad එක Trigger වන Function එක
 const triggerAdWithCooldown = () => {
+  if (!isDownloadPage()) return;
   try {
     const lastAdTime = localStorage.getItem(LAST_AD_STORAGE_KEY);
     const now = Date.now();
 
-    // මුල්ම වතාවේ හෝ අවසන් Ad එකෙන් තත්පර 5ක් ගතවී ඇත්නම් පමණක් Ad එක Open කිරීම
     if (!lastAdTime || now - parseInt(lastAdTime, 10) >= AD_COOLDOWN_MS) {
       localStorage.setItem(LAST_AD_STORAGE_KEY, String(now));
       

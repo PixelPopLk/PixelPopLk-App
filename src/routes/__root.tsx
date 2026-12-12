@@ -15,9 +15,20 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const CLICK_AD_COOLDOWN_MS = 60_000;
+const CLICK_AD_COOLDOWN_MS = 20_000;
+const POPUNDER_SCRIPT_URL = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
 // Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
+
+function isDownloadPagePath(pathname: string) {
+  return (
+    pathname.startsWith("/content/") ||
+    pathname.startsWith("/episode/") ||
+    pathname === "/VerifyAd" ||
+    pathname.startsWith("/VerifyAd/") ||
+    pathname === "/verify.html"
+  );
+}
 
 function getClickAdUrl() {
   return CLICK_AD_URL;
@@ -235,6 +246,7 @@ function RootComponent() {
   const isAdminPage =
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
+  const isDownloadPage = isDownloadPagePath(location.pathname);
   const [adBlockDetected, setAdBlockDetected] = useState(false);
 
   useEffect(() => {
@@ -351,15 +363,46 @@ function RootComponent() {
     };
   }, [isAdminPage, location.pathname]);
 
-  // Open a smartlink for eligible site clicks, with a shared 60-second
-  // cooldown. Sidebar.tsx uses the same storage key to prevent duplicate opens.
+  // Load the popunder script on non-download public pages; if a user navigates
+  // via SPA routing from a popunder page into a download page, reload once so
+  // third-party global click listeners from the popunder script are cleared.
   useEffect(() => {
-    if (isAdminPage || adBlockDetected) return;
+    const win = window as Window & { __pxlPopunderLoaded?: boolean };
+
+    if (isDownloadPage && win.__pxlPopunderLoaded) {
+      // Clear the popunder script's global click listeners by performing a clean
+      // hard navigation to the target download URL (never reload(), which can race to "/").
+      win.__pxlPopunderLoaded = false;
+      window.location.replace(location.href);
+      return;
+    }
+
+    if (isAdminPage || isDownloadPage || adBlockDetected) return;
+
+    const existing = document.querySelector(`script[src="${POPUNDER_SCRIPT_URL}"]`);
+    if (existing) {
+      win.__pxlPopunderLoaded = true;
+      return;
+    }
+
+    win.__pxlPopunderLoaded = true;
+    const script = document.createElement("script");
+    script.src = POPUNDER_SCRIPT_URL;
+    script.setAttribute("data-cfasync", "false");
+    script.async = true;
+    document.body.appendChild(script);
+  }, [isAdminPage, isDownloadPage, adBlockDetected, location.href]);
+
+  // Open a smartlink for eligible site clicks on download/movie/episode pages only,
+  // with a shared 20-second cooldown. Sidebar.tsx uses the same storage key.
+  useEffect(() => {
+    if (isAdminPage || !isDownloadPage || adBlockDetected) return;
 
     const handleGlobalClick = (event: MouseEvent) => {
       if (
         window.location.pathname === "/manage-admin" ||
-        window.location.pathname.startsWith("/manage-admin/")
+        window.location.pathname.startsWith("/manage-admin/") ||
+        !isDownloadPagePath(window.location.pathname)
       ) {
         return;
       }
@@ -425,7 +468,7 @@ function RootComponent() {
 
     document.addEventListener("click", handleGlobalClick);
     return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, adBlockDetected]);
+  }, [isAdminPage, isDownloadPage, adBlockDetected]);
 
   const retryAfterDisablingGate = () => {
     window.location.reload();

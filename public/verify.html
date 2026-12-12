@@ -73,7 +73,7 @@
             'params' : {}
           };
         </script>
-        <script src="https://acorntar.com/9dd5c8b0fb237459ed96d9d5952c404d/invoke.js"></script>
+        <script data-cfasync="false" src="https://bancadeltempoidea.org/22/9dd5c8b0fb237459ed96d9d5952c404d"></script>
       </div>
     </section>
     <section class="ad-slot" aria-label="Advertisement">
@@ -88,7 +88,7 @@
             'params' : {}
           };
         </script>
-        <script src="https://acorntar.com/399fab0da57ef47c78efa4bbf8625b8b/invoke.js"></script>
+        <script data-cfasync="false" src="https://bancadeltempoidea.org/22/399fab0da57ef47c78efa4bbf8625b8b"></script>
       </div>
     </section>
 
@@ -102,8 +102,52 @@
   <script>
     (() => {
       "use strict";
-      const AD_URL = "https://acorntar.com/dk4nenmww6?key=f4402d71c88bddbb0bd00cf797e858e9";
+      const AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
       const WORKER_URL = "https://pixelbot.pasindumadusanka348.workers.dev";
+      let adBlockDetected = false;
+
+      const checkAdBlockers = async () => {
+        try {
+          const bait = document.createElement("div");
+          bait.className = "adsbox ad-banner adsbygoogle";
+          bait.style.cssText = "position:absolute;top:-9999px;left:-9999px;width:10px;height:10px;";
+          document.body.appendChild(bait);
+          const hidden = bait.offsetHeight === 0 || window.getComputedStyle(bait).display === "none";
+          bait.remove();
+          if (hidden) { adBlockDetected = true; return true; }
+
+          if (navigator.onLine) {
+            window.__pxlAdBaitLoaded = false;
+            const baitOk = await new Promise((resolve) => {
+              const s = document.createElement("script");
+              s.src = "/ads.js?t=" + Date.now();
+              s.async = true;
+              s.onload = () => resolve(window.__pxlAdBaitLoaded === true);
+              s.onerror = () => resolve(false);
+              document.head.appendChild(s);
+            });
+            const probeDomain = async (url) => {
+              const c = new AbortController();
+              const t = setTimeout(() => c.abort(), 4000);
+              try {
+                await fetch(url, { mode: "no-cors", cache: "no-store", signal: c.signal });
+                return true;
+              } catch { return false; } finally { clearTimeout(t); }
+            };
+            const domainsOk = baitOk && (await Promise.all([
+              probeDomain("https://bancadeltempoidea.org/22/9dd5c8b0fb237459ed96d9d5952c404d"),
+              probeDomain("https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0")
+            ])).some(Boolean);
+
+            if (!domainsOk) {
+              const selfOk = await fetch("/robots.txt", { method: "HEAD", cache: "no-store" })
+                .then((r) => r.ok).catch(() => false);
+              if (selfOk) { adBlockDetected = true; return true; }
+            }
+          }
+        } catch (_) {}
+        return false;
+      };
       const params = new URLSearchParams(window.location.search);
       const userId = params.get("u") || params.get("a");
       const token = params.get("t");
@@ -194,7 +238,19 @@
         return true;
       };
 
+      void checkAdBlockers().then((blocked) => {
+        if (blocked) {
+          startButton.disabled = true;
+          status.textContent = "Adblocker / VPN Ad-blocker / Private DNS ඕෆ් කර පිටුව Refresh කරන්න.";
+          message.textContent = "දැන්වීම් අවහිර කර ඇති බැවින් ගොනු ලබාගත නොහැක.";
+        }
+      });
+
       startButton.addEventListener("click", async () => {
+        if (adBlockDetected) {
+          status.textContent = "Adblocker / VPN Ad-blocker / Private DNS ඕෆ් කර පිටුව Refresh කරන්න.";
+          return;
+        }
         if (starting || verifying || verifiedElapsedMs >= REQUIRED_MS) return;
         if (!openAd()) return;
 

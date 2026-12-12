@@ -386,9 +386,7 @@ function HomePage() {
     setCountdown(5);
     setModalOpen(true);
     
-    const adUrl = Math.random() < 0.5
-      ? "https://uplcm.com/4/12442753"
-      : "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
+    const adUrl = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
     
     window.open(adUrl, "_blank");
   };
