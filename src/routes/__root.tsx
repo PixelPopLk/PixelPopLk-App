@@ -363,19 +363,32 @@ function RootComponent() {
     };
   }, [isAdminPage, location.pathname]);
 
-  // Load the popunder script on non-download public pages; download pages use the 20s smartlink click ad.
+  // Load the popunder script on non-download public pages; if a user navigates
+  // via SPA routing from a popunder page into a download page, reload once so
+  // third-party global click listeners from the popunder script are cleared.
   useEffect(() => {
+    const win = window as Window & { __pxlPopunderLoaded?: boolean };
+
+    if (isDownloadPage && win.__pxlPopunderLoaded) {
+      window.location.reload();
+      return;
+    }
+
     if (isAdminPage || isDownloadPage || adBlockDetected) return;
 
     const existing = document.querySelector(`script[src="${POPUNDER_SCRIPT_URL}"]`);
-    if (existing) return;
+    if (existing) {
+      win.__pxlPopunderLoaded = true;
+      return;
+    }
 
+    win.__pxlPopunderLoaded = true;
     const script = document.createElement("script");
     script.src = POPUNDER_SCRIPT_URL;
     script.setAttribute("data-cfasync", "false");
     script.async = true;
     document.body.appendChild(script);
-  }, [isAdminPage, isDownloadPage, adBlockDetected]);
+  }, [isAdminPage, isDownloadPage, adBlockDetected, location.pathname]);
 
   // Open a smartlink for eligible site clicks on download/movie/episode pages only,
   // with a shared 20-second cooldown. Sidebar.tsx uses the same storage key.
