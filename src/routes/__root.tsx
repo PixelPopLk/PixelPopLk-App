@@ -370,7 +370,10 @@ function RootComponent() {
     const win = window as Window & { __pxlPopunderLoaded?: boolean };
 
     if (isDownloadPage && win.__pxlPopunderLoaded) {
-      window.location.reload();
+      // Clear the popunder script's global click listeners by performing a clean
+      // hard navigation to the target download URL (never reload(), which can race to "/").
+      win.__pxlPopunderLoaded = false;
+      window.location.replace(location.href);
       return;
     }
 
@@ -388,7 +391,7 @@ function RootComponent() {
     script.setAttribute("data-cfasync", "false");
     script.async = true;
     document.body.appendChild(script);
-  }, [isAdminPage, isDownloadPage, adBlockDetected, location.pathname]);
+  }, [isAdminPage, isDownloadPage, adBlockDetected, location.href]);
 
   // Open a smartlink for eligible site clicks on download/movie/episode pages only,
   // with a shared 20-second cooldown. Sidebar.tsx uses the same storage key.
