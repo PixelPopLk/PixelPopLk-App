@@ -12,8 +12,10 @@ import { logDownload } from "@/integrations/supabase/client";
 
 const MONETAG_URL =
   "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const ADSTERRA_URL =
-  "https://asiafilm.org/4/20b07ce2b76b7238eae7acf49dd3a534";
+const AD_DOMAIN_PROBES = [
+  "https://bancadeltempoidea.org/22/9dd5c8b0fb237459ed96d9d5952c404d",
+  "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0",
+];
 
 const REQUIRED_AD_SECONDS = 5;
 const RELOCK_DELAY_MS = 30 * 1000; // Download click කළ පසු නැවත Lock වීමට තත්පර 30ක්
@@ -22,7 +24,34 @@ const MIN_AD_RETURN_MS = REQUIRED_AD_SECONDS * 1000;
 const AD_POPUP_FALLBACK_MS = 8 * 1000;
 const DOWNLOAD_STATUS_SECONDS = 10;
 
-const getRandomAdUrl = () => (Math.random() < 0.5 ? MONETAG_URL : ADSTERRA_URL);
+const getRandomAdUrl = () => MONETAG_URL;
+
+async function areAdDomainsBlocked(): Promise<boolean> {
+  if (typeof window === "undefined" || !navigator.onLine) return false;
+
+  const probe = async (url: string) => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4000);
+    try {
+      await fetch(url, { mode: "no-cors", cache: "no-store", signal: controller.signal });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
+  const results = await Promise.all(AD_DOMAIN_PROBES.map(probe));
+  if (results.some(Boolean)) return false;
+
+  try {
+    const selfCheck = await fetch("/robots.txt", { method: "HEAD", cache: "no-store" });
+    return selfCheck.ok;
+  } catch {
+    return false;
+  }
+}
 
 // 🟢 Safe URL Validator: ඕනෑම වලංගු HTTP / HTTPS link එකකට ඉඩ දීම
 export function isSafeUrl(url: string | null | undefined): boolean {
@@ -184,6 +213,17 @@ export function DownloadButton({
   const pendingSessionRef = useRef<{ startedAt: number; sessionToken: string } | null>(null);
   const verifyInFlightRef = useRef(false);
   const claimInFlightRef = useRef(false);
+  const adNetworkBlockedRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void areAdDomainsBlocked().then((blocked) => {
+      if (!cancelled) adNetworkBlockedRef.current = blocked;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Link එක public Supabase client එකෙන් නොගෙන, server endpoint එකෙන් පමණක් ගනී.
   // Service-role key එක browser bundle එකට යන්නේ නැත.
@@ -619,6 +659,13 @@ export function DownloadButton({
     e.stopPropagation();
 
     if (state === "locked") {
+      if (adNetworkBlockedRef.current) {
+        setErrorMsg("");
+        setAdWarning(
+          "ඔබගේ VPN Ad-blocker, Private DNS, හෝ Adblocker මගින් දැන්වීම් අවහිර කර ඇත. කරුණාකර එය ඕෆ් කර පිටුව Refresh කර නැවත උත්සාහ කරන්න.",
+        );
+        return;
+      }
       setAdWarning("");
       setErrorMsg("");
       const attemptAt = Date.now();
