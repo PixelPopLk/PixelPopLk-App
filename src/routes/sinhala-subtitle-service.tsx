@@ -36,8 +36,9 @@ const faqs = [
   ["මිල තීරණය වෙන්නේ කොහොමද?", "ධාවන කාලය, episode ගණන, භාෂාව සහ වැඩේ හදිසිය වැනි කරුණු අනුවයි. ස්ථිර මිල ගණන් නැහැ; කතා කරලා එකඟ වෙමු."],
   ["කොච්චර කාලයක් යනවද?", "වැඩේ ප්‍රමාණය අනුව වෙනස් වෙනවා. ඔබට දිනයක් තියෙනවා නම් මුලින්ම කියන්න. එදිනට කළ හැකිද කියා අපි දන්වන්නම්."],
   ["ඉංග්‍රීසි නොවන කතාවකටත් පුළුවන්ද?", "ඕනෑම භාෂාවක කතාවක් ගැන විමසන්න. ඉංග්‍රීසි උපසිරැසියක් තියෙනවා නම් ඒකත් එවන්න. වැඩේ භාරගත හැකිද කියා කලින්ම කියන්නම්."],
+  ["උපසිරැසි ලබාදෙන්නේ මොන format වලින්ද?", "උපසිරැසි .srt සහ .ass formats දෙකෙන්ම ලබාගත හැකියි."],
   ["උපසිරැසිය මගේ video එකට ගැළපෙයිද?", "Timing සකසන්නේ release එකකට අනුවයි. ඒ නිසා ඔබේ video file එකේ සම්පූර්ණ නම සහ ධාවන කාලය එවන්න."],
-  ["චිත්‍රපටයත් ලැබෙනවද?", "ඔව්. video file අවශ්‍ය නම් Telegram downloads හෝ direct download ලෙස ලබාදිය හැකියි."],
+  ["Video file එකත් ලබාගන්න පුළුවන්ද?", "Video file එකක් අවශ්‍ය නම් ඒ ගැන අපෙන් විමසන්න. ලබාදිය හැකිද යන්න සහ ක්‍රමය ගැන ඔබට දැනුම් දෙන්නම්."],
 ];
 
 const schema = {
@@ -80,8 +81,8 @@ function Contact() {
       <a href="https://t.me/pixelpoplk_admin" target="_blank" rel="noopener noreferrer" data-no-ad="true" className={`${btn} bg-gradient-primary text-primary-foreground shadow-glow`}>
         <Send className="h-5 w-5" aria-hidden="true" /> Telegram හරහා පණිවිඩයක් යවන්න
       </a>
-      <a href="https://www.facebook.com/share/1CgyZAWmrf/" target="_blank" rel="noopener noreferrer" data-no-ad="true" className={`${btn} border border-border bg-card hover:bg-muted`}>
-        <FacebookIcon className="h-5 w-5" /> Facebook හරහා කතා කරන්න
+      <a href="https://m.me/PixelPopLK9" target="_blank" rel="noopener noreferrer" data-no-ad="true" className={`${btn} border border-border bg-card hover:bg-muted`}>
+        <FacebookIcon className="h-5 w-5" /> Messenger හරහා පණිවිඩයක් යවන්න
       </a>
     </div>
   );
@@ -105,6 +106,11 @@ function ServicePage() {
 
           </div>
         </header>
+
+        <section aria-labelledby="formats" className={`${wrap} pb-4 pt-10`}>
+          <h2 id="formats" className={h2}>ඔබට ලැබෙන උපසිරැසි ආකෘති</h2>
+          <p className="mt-3 text-muted-foreground">ඔබේ අවශ්‍යතාව අනුව <strong>.srt</strong> සහ <strong>.ass</strong> formats දෙකෙන්ම සිංහල උපසිරැසි ලබාදෙන්න පුළුවන්.</p>
+        </section>
 
         <section aria-labelledby="types" className={`${wrap} py-12`}>
           <h2 id="types" className={h2}>ඔබට ඉල්ලිය හැකි දේ</h2>
@@ -149,11 +155,9 @@ function ServicePage() {
         </section>
 
         <section aria-labelledby="search" className={`${wrap} pb-12`}>
-          <h2 id="search" className={h2}>“[කතාවේ නම] Sinhala subtitles” කියලා හොයනවද?</h2>
+          <h2 id="search" className={h2}>අපි කලින් නිර්මාණය කළ සිංහල උපසිරැසි බලන්න</h2>
           <p className="mt-3 text-muted-foreground">
-            ඉල්ලීමක් කරන්න කලින් අපේ <Link to="/movies" className={inline}>චිත්‍රපට උපසිරැසි</Link>,{" "}
-            <Link to="/tv-series" className={inline}>TV series උපසිරැසි</Link> සහ{" "}
-            <Link to="/latest" className={inline}>අලුතින්ම එකතු කළ උපසිරැසි</Link> බලන්න. ඔබ හොයන එක එහි නැත්නම් අපට කියන්න.
+            PixelPopLK වෙබ් අඩවියේ පළ කර ඇති අපේ උපසිරැසි නිර්මාණ මෙතැනින් බලන්න: <Link to="/latest" className={inline}>අපි නිර්මාණය කළ සිංහල උපසිරැසි</Link>. තවද <Link to="/movies" className={inline}>චිත්‍රපට</Link> සහ <Link to="/tv-series" className={inline}>TV Series</Link> පිටුත් බලන්න. ඔබට අවශ්‍ය කතාව එහි නැත්නම් අපෙන් විමසන්න.
           </p>
         </section>
 
