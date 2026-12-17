@@ -37,7 +37,7 @@ const faqs = [
   ["කොච්චර කාලයක් යනවද?", "වැඩේ ප්‍රමාණය අනුව වෙනස් වෙනවා. ඔබට දිනයක් තියෙනවා නම් මුලින්ම කියන්න. එදිනට කළ හැකිද කියා අපි දන්වන්නම්."],
   ["ඉංග්‍රීසි නොවන කතාවකටත් පුළුවන්ද?", "ඕනෑම භාෂාවක කතාවක් ගැන විමසන්න. ඉංග්‍රීසි උපසිරැසියක් තියෙනවා නම් ඒකත් එවන්න. වැඩේ භාරගත හැකිද කියා කලින්ම කියන්නම්."],
   ["උපසිරැසිය මගේ video එකට ගැළපෙයිද?", "Timing සකසන්නේ release එකකට අනුවයි. ඒ නිසා ඔබේ video file එකේ සම්පූර්ණ නම සහ ධාවන කාලය එවන්න."],
-  ["චිත්‍රපටයත් ලැබෙනවද?", "නැහැ. මේ සේවාවෙන් ලැබෙන්නේ උපසිරැසි පමණයි; video file සපයන්නේ නැහැ."],
+  ["චිත්‍රපටයත් ලැබෙනවද?", "ඔව්. බෙදාහැරීමට අවසර ඇති video file අවශ්‍ය නම් Telegram downloads හෝ direct download ලෙස ලබාදිය හැකියි."],
 ];
 
 const schema = {
@@ -95,23 +95,14 @@ function ServicePage() {
         <header className="bg-[image:var(--gradient-hero)] py-12 text-center sm:py-20">
           <div className={wrap}>
             <h1 className="text-3xl font-extrabold leading-snug sm:text-5xl sm:leading-tight">
-              ඔබ බලන්න ආස කතාවට සිංහල උපසිරැසි නැද්ද?
+              ඔයා බලන්න ආසාවෙන් හිටපු කතාවට තාම සිංහල සබ් හම්බුනේ නැද්ද?
             </h1>
             <p className="mx-auto mb-8 mt-5 max-w-2xl text-muted-foreground sm:text-lg">
-              චිත්‍රපටයක්, TV series එකක්, K-drama, anime හෝ cartoon එකක් වේවා, ඔබට අවශ්‍ය Sinhala subtitles අපෙන් ඉල්ලන්න.
+              දැනට සිංහල උපසිරැසි නොමැති Films, TV Series, K-drama සහ Anime සඳහා අඩු මුදලකට සිංහල උපසිරැසි නිර්මාණය කරගත හැකියි.
             </p>
             <Contact />
             <p className="mt-4 text-sm text-muted-foreground">මිල වැඩේ අනුව සාකච්ඡා කර තීරණය කළ හැකියි.</p>
 
-            <figure className="mx-auto mt-10 max-w-2xl">
-              <div className="flex aspect-video flex-col items-center justify-end rounded-2xl border border-white/10 bg-black p-4 shadow-card sm:p-8">
-                <p lang="en" className="text-sm text-white/60">“I’ve been waiting for you.”</p>
-                <p className="mt-2 text-xl font-bold text-yellow-200 [text-shadow:0_2px_4px_#000] sm:text-3xl">මම ඔයා එනකම් බලාගෙන හිටියේ.</p>
-              </div>
-              <figcaption className="mt-3 text-sm text-muted-foreground">
-                උදාහරණයක්: “මම ඔබ සඳහා බලා සිටිමින් සිටියා” වගේ යාන්ත්‍රික පරිවර්තනයක් නොව, කතා කරන සිංහල.
-              </figcaption>
-            </figure>
           </div>
         </header>
 
