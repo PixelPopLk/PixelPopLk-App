@@ -244,6 +244,13 @@ export const Route = createFileRoute("/sitemap.xml")({
             title: "Latest Sinhala Subtitles — PixelPopLK",
             image: `${BASE_URL}/og-banner.png`,
           },
+          {
+            url: `${BASE_URL}/sinhala-subtitle-service`,
+            priority: "0.8",
+            changefreq: "monthly",
+            title: "Request Sinhala Subtitles — PixelPopLK",
+            image: `${BASE_URL}/og-banner.png`,
+          },
         ];
 
         for (const p of staticPages) {

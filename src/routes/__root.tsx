@@ -245,6 +245,7 @@ function RootComponent() {
   const isAdminPage =
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
+  const isServicePage = location.pathname === "/sinhala-subtitle-service";
   const [adBlockDetected, setAdBlockDetected] = useState(false);
 
   useEffect(() => {
@@ -255,7 +256,7 @@ function RootComponent() {
           navigator.userAgent,
         ));
 
-    if (isAdminPage || isSearchBot) {
+    if (isAdminPage || isServicePage || isSearchBot) {
       setAdBlockDetected(false);
       return;
     }
@@ -361,25 +362,39 @@ function RootComponent() {
     };
   }, [isAdminPage, location.pathname]);
 
-  // Load the popunder script across all public pages (excluding admin and blocked sessions).
+  // Load popunder on public pages, but keep the paid subtitle request page ad-free.
   useEffect(() => {
-    if (isAdminPage || adBlockDetected) return;
+    const win = window as Window & { __pxlPopunderLoaded?: boolean };
+
+    // If navigation happened inside an SPA after the popunder script was loaded,
+    // reload once so its global click listener is cleared on the service page.
+    if (isServicePage && win.__pxlPopunderLoaded) {
+      win.__pxlPopunderLoaded = false;
+      window.location.replace(location.href);
+      return;
+    }
+
+    if (isAdminPage || isServicePage || adBlockDetected) return;
 
     const existing = document.querySelector(`script[src="${POPUNDER_SCRIPT_URL}"]`);
-    if (existing) return;
+    if (existing) {
+      win.__pxlPopunderLoaded = true;
+      return;
+    }
 
+    win.__pxlPopunderLoaded = true;
     const script = document.createElement("script");
     script.src = POPUNDER_SCRIPT_URL;
     script.setAttribute("data-cfasync", "false");
     script.async = true;
     document.body.appendChild(script);
-  }, [isAdminPage, adBlockDetected]);
+  }, [isAdminPage, isServicePage, adBlockDetected, location.href]);
 
   const retryAfterDisablingGate = () => {
     window.location.reload();
   };
 
-  const gateActive = adBlockDetected && !isAdminPage;
+  const gateActive = adBlockDetected && !isAdminPage && !isServicePage;
 
   return (
     <QueryClientProvider client={queryClient}>
