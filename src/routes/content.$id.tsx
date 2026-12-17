@@ -784,41 +784,7 @@ function MovieView({ item }: { item: Extract<GridItem, { kind: "movie" }> }) {
 
       <AdvertisingPromotion />
 
-      {/* 💡 Download Options Guide (Subtitle vs Video Explanation) */}
-      <div className="mt-4 p-4 rounded-2xl bg-card border border-border/70 shadow-sm flex flex-col gap-2.5 text-xs">
-        <div className="flex items-center gap-2 font-bold text-foreground">
-          <Info className="w-4 h-4 text-primary" />
-          <span>බාගත කිරීමේ විකල්ප (Download Options Guide):</span>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-2.5 text-muted-foreground">
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/40">
-            <FileArchive className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold text-foreground block">
-                1. Direct Download (.zip)
-              </span>
-              <span className="text-[11px] leading-relaxed">
-                චිත්‍රපටයේ <b>සිංහල උපසිරැසි ගොනුව පමණක්</b> (.zip) බාගත වේ.
-                (Subtitle File Only)
-              </span>
-            </div>
-          </div>
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/40">
-            <Video className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-bold text-foreground block">
-                2. Telegram Download
-              </span>
-              <span className="text-[11px] leading-relaxed">
-                චිත්‍රපටයේ <b>සම්පූර්ණ වීඩියෝව (Full Movie Video)</b> Telegram
-                හරහා ලබාගත හැක. (Video File)
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 🟢 Banner Ad: Download Guide එකට පහළින් */}
+      {/* 🟢 Banner Ad */}
       <div className="my-4">
         <AdBanner type="300x250" />
       </div>

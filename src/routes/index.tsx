@@ -381,14 +381,9 @@ function HomePage() {
   };
 
   const handleDownloadClick = (id: string) => {
-    completedRef.current = false;
-    setTargetId(id);
-    setCountdown(5);
-    setModalOpen(true);
-    
     const adUrl = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-    
-    window.open(adUrl, "_blank");
+    window.open(adUrl, "_blank", "noopener,noreferrer");
+    navigate({ to: "/content/$id", params: { id } });
   };
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
