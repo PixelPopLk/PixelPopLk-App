@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Film, Tv, Home, Subtitles } from "lucide-react";
+import { Film, Tv, Home, Subtitles, BadgeDollarSign } from "lucide-react";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   Accordion,
@@ -78,6 +78,11 @@ export function Sidebar({ onClose }: SidebarProps) {
     onClose();
   };
 
+  const handlePaidRequestClick = () => {
+    navigate({ to: "/sinhala-subtitle-service" });
+    onClose();
+  };
+
   const handleHomeClick = () => {
     // 🎯 Home click කළ විටත් අවශ්‍ය නම් Ad එක Trigger වේ
     triggerAdWithCooldown();
@@ -122,6 +127,14 @@ export function Sidebar({ onClose }: SidebarProps) {
           >
             <Subtitles className="w-4 h-4 text-primary" />
             <span className="font-semibold text-sm">LATEST RELEASES</span>
+          </button>
+
+          <button
+            onClick={handlePaidRequestClick}
+            className="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-xl text-foreground/80 hover:text-foreground hover:bg-primary/10 transition duration-200 cursor-pointer"
+          >
+            <BadgeDollarSign className="w-4 h-4 text-primary" />
+            <span className="font-semibold text-sm">PAID REQUEST</span>
           </button>
 
           <Accordion type="single" collapsible className="w-full">

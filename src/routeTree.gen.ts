@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TvSeriesRouteImport } from './routes/tv-series'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SinhalaSubtitleServiceRouteImport } from './routes/sinhala-subtitle-service'
 import { Route as MoviesRouteImport } from './routes/movies'
 import { Route as ManageAdminRouteImport } from './routes/manage-admin'
 import { Route as LatestRouteImport } from './routes/latest'
@@ -37,6 +38,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SinhalaSubtitleServiceRoute = SinhalaSubtitleServiceRouteImport.update({
+  id: '/sinhala-subtitle-service',
+  path: '/sinhala-subtitle-service',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoviesRoute = MoviesRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
+  '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
+  '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
+  '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/manage-admin'
     | '/movies'
     | '/search'
+    | '/sinhala-subtitle-service'
     | '/sitemap.xml'
     | '/tv-series'
     | '/api/advertising-request'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/manage-admin'
     | '/movies'
     | '/search'
+    | '/sinhala-subtitle-service'
     | '/sitemap.xml'
     | '/tv-series'
     | '/api/advertising-request'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/manage-admin'
     | '/movies'
     | '/search'
+    | '/sinhala-subtitle-service'
     | '/sitemap.xml'
     | '/tv-series'
     | '/api/advertising-request'
@@ -202,6 +214,7 @@ export interface RootRouteChildren {
   ManageAdminRoute: typeof ManageAdminRoute
   MoviesRoute: typeof MoviesRoute
   SearchRoute: typeof SearchRoute
+  SinhalaSubtitleServiceRoute: typeof SinhalaSubtitleServiceRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TvSeriesRoute: typeof TvSeriesRoute
   ApiAdvertisingRequestRoute: typeof ApiAdvertisingRequestRoute
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sinhala-subtitle-service': {
+      id: '/sinhala-subtitle-service'
+      path: '/sinhala-subtitle-service'
+      fullPath: '/sinhala-subtitle-service'
+      preLoaderRoute: typeof SinhalaSubtitleServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/movies': {
@@ -322,6 +342,7 @@ const rootRouteChildren: RootRouteChildren = {
   ManageAdminRoute: ManageAdminRoute,
   MoviesRoute: MoviesRoute,
   SearchRoute: SearchRoute,
+  SinhalaSubtitleServiceRoute: SinhalaSubtitleServiceRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TvSeriesRoute: TvSeriesRoute,
   ApiAdvertisingRequestRoute: ApiAdvertisingRequestRoute,

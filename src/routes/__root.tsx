@@ -264,6 +264,7 @@ function RootComponent() {
     location.pathname === "/manage-admin" ||
     location.pathname.startsWith("/manage-admin/");
   const isDownloadPage = isDownloadPagePath(location.pathname);
+  const isServicePage = location.pathname === "/sinhala-subtitle-service";
   const [adBlockDetected, setAdBlockDetected] = useState(false);
 
   useEffect(() => {
@@ -386,7 +387,7 @@ function RootComponent() {
   useEffect(() => {
     const win = window as Window & { __pxlPopunderLoaded?: boolean };
 
-    if (isDownloadPage && win.__pxlPopunderLoaded) {
+    if ((isDownloadPage || isServicePage) && win.__pxlPopunderLoaded) {
       // Clear the popunder script's global click listeners by performing a clean
       // hard navigation to the target download URL (never reload(), which can race to "/").
       win.__pxlPopunderLoaded = false;
@@ -394,7 +395,7 @@ function RootComponent() {
       return;
     }
 
-    if (isAdminPage || isDownloadPage || adBlockDetected) return;
+    if (isAdminPage || isDownloadPage || isServicePage || adBlockDetected) return;
 
     const existing = document.querySelector(`script[src="${POPUNDER_SCRIPT_URL}"]`);
     if (existing) {
@@ -408,7 +409,7 @@ function RootComponent() {
     script.setAttribute("data-cfasync", "false");
     script.async = true;
     document.body.appendChild(script);
-  }, [isAdminPage, isDownloadPage, adBlockDetected, location.href]);
+  }, [isAdminPage, isDownloadPage, isServicePage, adBlockDetected, location.href]);
 
   // Open a smartlink for eligible site clicks on download/movie/episode pages only,
   // with a shared 20-second cooldown. Sidebar.tsx uses the same storage key.
@@ -491,7 +492,7 @@ function RootComponent() {
     window.location.reload();
   };
 
-  const gateActive = adBlockDetected && !isAdminPage;
+  const gateActive = adBlockDetected && !isAdminPage && !isServicePage;
 
   return (
     <QueryClientProvider client={queryClient}>
