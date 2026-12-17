@@ -109,8 +109,6 @@ export interface FileRoutesByFullPath {
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
   '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
-  '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
-  '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
@@ -127,6 +125,7 @@ export interface FileRoutesByTo {
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
+  '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
@@ -144,6 +143,7 @@ export interface FileRoutesById {
   '/manage-admin': typeof ManageAdminRoute
   '/movies': typeof MoviesRoute
   '/search': typeof SearchRoute
+  '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tv-series': typeof TvSeriesRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
@@ -179,6 +179,7 @@ export interface FileRouteTypes {
     | '/manage-admin'
     | '/movies'
     | '/search'
+    | '/sinhala-subtitle-service'
     | '/sitemap.xml'
     | '/tv-series'
     | '/api/advertising-request'
@@ -195,6 +196,7 @@ export interface FileRouteTypes {
     | '/manage-admin'
     | '/movies'
     | '/search'
+    | '/sinhala-subtitle-service'
     | '/sitemap.xml'
     | '/tv-series'
     | '/api/advertising-request'
