@@ -685,6 +685,11 @@ function HomePage() {
           >
             <Sparkles className="w-4 h-4" /> Request a Subtitle
           </button>
+          <p className="mt-4 text-sm">
+            <a href="/sinhala-subtitle-service" className="text-primary underline underline-offset-4">
+              ඔබටම සිංහල උපසිරැසි සාදා ගන්න අවශ්‍යද? අපේ සේවාව බලන්න
+            </a>
+          </p>
         </div>
       </section>
 
