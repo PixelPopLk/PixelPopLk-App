@@ -7,7 +7,7 @@ const URL_ = "https://pixelpoplk.pages.dev/sinhala-subtitle-service";
 const IMAGE = "https://pixelpoplk.pages.dev/og-banner.png";
 const TITLE = "Request Sinhala Subtitles | සිංහල උපසිරැසි සේවාව – PixelPopLK";
 const DESC =
-  "Sinhala subtitles for movies & TV series: චිත්‍රපට, K-drama, anime හෝ cartoon සඳහා ඔබට අවශ්‍ය සිංහල උපසිරැසි PixelPopLK වෙතින් ඉල්ලන්න.";
+  "දැනට සිංහල උපසිරැසි නොමැති Films, TV Series, K-drama සහ Anime සඳහා අඩු මුදලකට Sinhala subtitles නිර්මාණය කරගන්න. .srt සහ .ass formats.";
 
 const types = [
   ["චිත්‍රපට (Movies)", "තනි චිත්‍රපටයක් හෝ චිත්‍රපට මාලාවක්."],
