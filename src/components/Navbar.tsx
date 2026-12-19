@@ -26,10 +26,16 @@ export function LogoIcon({ className = "w-9 h-9" }: { className?: string }) {
         decoding="async"
         className="h-full w-full object-contain"
       />
-      <span className="pixelpop-christmas-hat" aria-hidden="true">
-        <span className="pixelpop-christmas-hat__pom" />
-        <span className="pixelpop-christmas-hat__brim" />
-      </span>
+      <svg
+        className="pixelpop-christmas-hat"
+        viewBox="0 0 48 38"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M5 29 C12 18 17 7 28 3 C31 13 35 22 44 28 C32 33 17 34 5 29Z" fill="#D92336" stroke="#A91427" strokeWidth="1.5" />
+        <path d="M5 28 C15 31 31 31 44 27 L46 33 C32 38 15 38 3 34Z" fill="#FFF" stroke="#DCE5EF" strokeWidth="1.2" />
+        <circle cx="29" cy="4.5" r="4" fill="#FFF" stroke="#DCE5EF" strokeWidth="1" />
+      </svg>
     </span>
   );
 }
