@@ -2,7 +2,7 @@ import React from "react";
 
 const snowGlyphs = ["❄", "❅", "❆", "❃", "❊", "✼"];
 
-const snowflakes = Array.from({ length: 54 }, (_, index) => ({
+const snowflakes = Array.from({ length: 30 }, (_, index) => ({
   id: index,
   glyph: snowGlyphs[index % snowGlyphs.length],
   left: `${(index * 37 + 11) % 100}%`,
