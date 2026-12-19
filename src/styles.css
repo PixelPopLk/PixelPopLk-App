@@ -163,82 +163,54 @@
   position: relative;
   display: inline-flex;
   flex: none;
+  overflow: visible;
 }
 
 .pixelpop-christmas-hat {
   position: absolute;
-  z-index: 1;
-  top: -13%;
-  right: -7%;
-  width: 58%;
-  height: 48%;
-  transform: rotate(17deg);
+  z-index: 10001;
+  top: -11px;
+  right: -9px;
+  width: 31px;
+  height: 26px;
+  overflow: visible;
+  transform: rotate(12deg);
   pointer-events: none;
-}
-
-.pixelpop-christmas-hat::before {
-  content: "";
-  position: absolute;
-  left: 13%;
-  bottom: 13%;
-  width: 72%;
-  height: 72%;
-  background: linear-gradient(145deg, #ff5a55, #c8172b);
-  clip-path: polygon(0 100%, 38% 0, 100% 100%);
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.28));
-}
-
-.pixelpop-christmas-hat__brim {
-  position: absolute;
-  left: 5%;
-  bottom: 2%;
-  width: 90%;
-  height: 23%;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #fff 0%, #e8edf4 100%);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-}
-
-.pixelpop-christmas-hat__pom {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  right: 4%;
-  width: 27%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.28));
 }
 
 .pixelpop-snowfall {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 9999;
   overflow: hidden;
   pointer-events: none;
-  contain: layout paint;
 }
 
 .pixelpop-snowfall__flake {
   position: absolute;
-  top: -12px;
+  top: -14px;
   left: var(--snow-left);
+  display: block;
   width: var(--snow-size);
   height: var(--snow-size);
   border-radius: 50%;
-  background: rgb(255 255 255 / var(--snow-opacity));
-  box-shadow: 0 0 7px rgb(210 235 255 / 35%);
+  background: #fff;
+  opacity: var(--snow-opacity);
+  box-shadow: 0 0 8px rgb(220 240 255 / 65%);
   animation: pixelpop-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
   will-change: transform;
 }
 
 @keyframes pixelpop-snow-fall {
-  0% { transform: translate3d(0, -5vh, 0); }
+  0% { transform: translate3d(0, -3vh, 0); }
   50% { transform: translate3d(var(--snow-drift), 52vh, 0); }
-  100% { transform: translate3d(calc(var(--snow-drift) * -0.35), 110vh, 0); }
+  100% { transform: translate3d(calc(var(--snow-drift) * -0.35), 108vh, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pixelpop-snowfall { display: none; }
+  .pixelpop-snowfall__flake {
+    animation: none;
+    top: var(--snow-resting-top);
+  }
 }
