@@ -1,13 +1,14 @@
 import React from "react";
 
-const snowflakes = Array.from({ length: 34 }, (_, index) => ({
+const snowflakes = Array.from({ length: 64 }, (_, index) => ({
   id: index,
   left: `${(index * 37 + 11) % 100}%`,
-  size: `${3 + ((index * 7) % 5)}px`,
-  opacity: 0.38 + ((index * 13) % 55) / 100,
+  size: `${4 + ((index * 7) % 5)}px`,
+  opacity: 0.55 + ((index * 13) % 40) / 100,
   duration: `${9 + ((index * 11) % 13)}s`,
   delay: `-${(index * 17) % 22}s`,
-  drift: `${((index * 19) % 81) - 40}px`,
+  drift: `${((index * 19) % 101) - 50}px`,
+  restingTop: `${(index * 29) % 96}vh`,
 }));
 
 export function ChristmasSnowfall() {
@@ -24,6 +25,7 @@ export function ChristmasSnowfall() {
             "--snow-duration": flake.duration,
             "--snow-delay": flake.delay,
             "--snow-drift": flake.drift,
+            "--snow-resting-top": flake.restingTop,
           } as React.CSSProperties}
         />
       ))}
