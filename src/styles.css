@@ -169,14 +169,14 @@
 .pixelpop-christmas-hat {
   position: absolute;
   z-index: 10001;
-  top: -11px;
-  right: -9px;
-  width: 31px;
-  height: 26px;
+  top: -7px;
+  right: -5px;
+  width: 26px;
+  height: 22px;
   overflow: visible;
-  transform: rotate(12deg);
+  transform: rotate(7deg);
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.28));
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
 }
 
 .pixelpop-snowfall {
@@ -189,18 +189,27 @@
 
 .pixelpop-snowfall__flake {
   position: absolute;
-  top: -14px;
+  top: -24px;
   left: var(--snow-left);
   display: block;
-  width: var(--snow-size);
-  height: var(--snow-size);
-  border-radius: 50%;
-  background: #fff;
+  width: auto;
+  height: auto;
+  color: #fff;
+  font-family: Georgia, serif;
+  font-size: calc(var(--snow-size) + 5px);
+  line-height: 1;
   opacity: var(--snow-opacity);
-  box-shadow: 0 0 8px rgb(220 240 255 / 65%);
+  text-shadow: 0 0 7px rgb(220 240 255 / 75%);
   animation: pixelpop-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
   will-change: transform;
 }
+.pixelpop-snowfall__flake:nth-child(5n + 1)::before { content: "❄"; }
+.pixelpop-snowfall__flake:nth-child(5n + 2)::before { content: "❅"; }
+.pixelpop-snowfall__flake:nth-child(5n + 3)::before { content: "✦"; }
+.pixelpop-snowfall__flake:nth-child(5n + 4)::before { content: "❆"; }
+.pixelpop-snowfall__flake:nth-child(5n)::before { content: "✧"; }
+.pixelpop-snowfall__flake:nth-child(4n) { filter: blur(0.35px); }
+.pixelpop-snowfall__flake:nth-child(7n) { color: #e8f5ff; }
 
 @keyframes pixelpop-snow-fall {
   0% { transform: translate3d(0, -3vh, 0); }
