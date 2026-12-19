@@ -17,14 +17,20 @@ export interface SearchItem {
 
 export function LogoIcon({ className = "w-9 h-9" }: { className?: string }) {
   return (
-    <img 
-      src="/logo.png" 
-      alt="PixelPop LK Logo" 
-      width={40}
-      height={40}
-      decoding="async"
-      className={`${className} object-contain`} 
-    />
+    <span className={`pixelpop-logo-wrap ${className}`}>
+      <img
+        src="/logo.png"
+        alt="PixelPop LK Logo"
+        width={40}
+        height={40}
+        decoding="async"
+        className="h-full w-full object-contain"
+      />
+      <span className="pixelpop-christmas-hat" aria-hidden="true">
+        <span className="pixelpop-christmas-hat__pom" />
+        <span className="pixelpop-christmas-hat__brim" />
+      </span>
+    </span>
   );
 }
 
