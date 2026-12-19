@@ -32,9 +32,9 @@ export function LogoIcon({ className = "w-9 h-9" }: { className?: string }) {
         aria-hidden="true"
         focusable="false"
       >
-        <path d="M5 29 C12 18 17 7 28 3 C31 13 35 22 44 28 C32 33 17 34 5 29Z" fill="#D92336" stroke="#A91427" strokeWidth="1.5" />
-        <path d="M5 28 C15 31 31 31 44 27 L46 33 C32 38 15 38 3 34Z" fill="#FFF" stroke="#DCE5EF" strokeWidth="1.2" />
-        <circle cx="29" cy="4.5" r="4" fill="#FFF" stroke="#DCE5EF" strokeWidth="1" />
+        <path d="M7 29 C11 18 19 8 31 4 C30 13 34 21 43 27 C34 31 19 33 7 29Z" fill="#D71935" stroke="#A91029" strokeWidth="1.1" />
+        <path d="M5 27 C16 31 31 30 44 25 L45 30 C32 35 16 35 4 32Z" fill="#FFF" stroke="#E5E7EB" strokeWidth="1" />
+        <circle cx="31" cy="4.5" r="3.4" fill="#FFF" stroke="#E5E7EB" strokeWidth="0.8" />
       </svg>
     </span>
   );
