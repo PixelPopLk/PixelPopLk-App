@@ -35,7 +35,7 @@ export function DmcaModal({
       `Statement of Authority:\nI state under penalty of perjury that I am the copyright owner or authorized to act on behalf of the copyright owner.`
     );
 
-    window.location.href = `mailto:dmca@pixelpoplk.pages.dev?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:admin.pixelpoplk@gmail.com?subject=${subject}&body=${body}`;
     setSubmitted(true);
     setTimeout(() => {
       setSubmitted(false);
