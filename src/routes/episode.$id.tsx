@@ -615,6 +615,7 @@ function EpisodePage() {
                   data-download-zone="true"
                 >
                   <DownloadButton
+                    key={`episode-${ep.id}-direct`}
                     subtitleId={ep.id}
                     title={`${series.showName} S${String(ep.season).padStart(2, "0")}E${String(ep.episode).padStart(2, "0")}`}
                     label="Direct Download (.zip)"
@@ -623,6 +624,7 @@ function EpisodePage() {
                     (ep as any).has_telegram || (ep as any).telegram_link,
                   ) && (
                     <DownloadButton
+                      key={`episode-${ep.id}-telegram`}
                       subtitleId={ep.id}
                       title={`${series.showName} S${String(ep.season).padStart(2, "0")}E${String(ep.episode).padStart(2, "0")}`}
                       label="Telegram Download"
