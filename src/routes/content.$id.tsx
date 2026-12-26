@@ -644,20 +644,9 @@ function Hero({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-border shadow-card w-full">
-      {poster && (
-        <div className="pointer-events-none absolute inset-0 opacity-[0.06] dark:opacity-30">
-          <img
-            src={poster}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover blur-lg scale-110"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/65 via-background/85 to-background/95" />
-        </div>
-      )}
+    <div className="christmas-content-backdrop relative overflow-hidden rounded-3xl border border-border shadow-card w-full">
+      <div className="christmas-content-backdrop__photo" aria-hidden="true" />
+      <div className="christmas-content-backdrop__veil" aria-hidden="true" />
       <div className="relative grid md:grid-cols-[320px_1fr] gap-0 w-full min-w-0">
         <div className="p-4 sm:p-6 md:p-8 md:pr-0 min-w-0">
           <div className="relative aspect-[2/3] rounded-2xl overflow-hidden border border-border shadow-card bg-muted max-w-[240px] sm:max-w-[280px] md:max-w-none mx-auto md:mx-0">
