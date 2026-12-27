@@ -23,6 +23,10 @@ export type Subtitle = {
   telegram_downloads?: number | null;
   metatags?: string | null;
   has_telegram?: boolean | null;
+  // Slugs returned by compact catalogue RPCs identify series without
+  // colliding with numeric IDs from the subtitles table.
+  slug?: string | null;
+  series_slug?: string | null;
   // Aggregate counts returned by the compact homepage catalogue RPC.
   episode_count?: number | null;
   season_count?: number | null;
