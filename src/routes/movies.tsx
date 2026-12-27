@@ -343,7 +343,7 @@ function MovieCard({ item }: { item: Extract<GridItem, { kind: "movie" }> }) {
   return (
     <Link
       to="/content/$id"
-      params={{ id: String(item.id) }}
+      params={{ id: String(item.sub.id) }}
       className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border/80 hover:border-primary/50 transition-all duration-300 shadow-card hover:shadow-glow hover:-translate-y-1 w-full cursor-pointer"
       title={`${title} Sinhala Subtitle Download`}
     >
