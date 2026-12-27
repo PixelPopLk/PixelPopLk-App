@@ -6,10 +6,16 @@ const SUPABASE_PUBLISHABLE_KEY =
 
 export type Subtitle = {
   id: number | string;
+  slug?: string | null;
+  series_id?: number | null;
+  series_slug?: string | null;
+  episode_code?: string | null;
+  episode_title?: string | null;
+  is_indexable?: boolean | null;
   created_at: string;
   updated_at?: string | null;
   title: string;
-  download_link: string;
+  download_link?: string;
   telegram_link?: string | null;
   image_url: string;
   genre?: string | null;
@@ -23,47 +29,38 @@ export type Subtitle = {
   telegram_downloads?: number | null;
   metatags?: string | null;
   has_telegram?: boolean | null;
-  // Aggregate counts returned by the compact homepage catalogue RPC.
   episode_count?: number | null;
   season_count?: number | null;
 };
 
+export type SeriesRecord = {
+  id: number;
+  slug: string;
+  title: string;
+  series_key: string;
+  year?: number | null;
+  poster_url?: string | null;
+  backdrop_url?: string | null;
+  genre?: string | null;
+  rating?: number | string | null;
+  overview?: string | null;
+  tmdb_id?: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true }, // 🟢 Admin Dashboard එකෙන් Logout නොවී රැඳී සිටීමට persistSession සක්‍රීය කර ඇත
+  auth: { persistSession: true, autoRefreshToken: true },
 });
 
 export const SUBTITLES_TABLE = "subtitles";
+export const SERIES_TABLE = "series";
 
-// 🟢 අලුත් direct_downloads සහ telegram_downloads columns මෙයට ඇතුළත් කර ඇත
 export const SUBTITLE_COLUMNS =
-  "id, created_at, updated_at, title, download_link, telegram_link, image_url, genre, description, rating, year, season, episode, download_count, direct_downloads, telegram_downloads";
+  "id, slug, series_id, episode_code, episode_title, is_indexable, created_at, updated_at, title, download_link, telegram_link, image_url, genre, description, rating, year, season, episode, download_count, direct_downloads, telegram_downloads, metatags";
 
-// 🟢 Public catalogue reads contain metadata only; download URLs/arrays are fetched by the gated server flow.
 export const SAFE_SUBTITLE_COLUMNS =
-  "id, created_at, updated_at, title, image_url, genre, description, rating, year, season, episode, download_count, metatags, has_telegram";
+  "id, slug, series_id, episode_code, episode_title, is_indexable, created_at, updated_at, title, image_url, genre, description, rating, year, season, episode, download_count, metatags, has_telegram";
 
-// 🟢 Lightweight columns for grid/list views (omits heavy description & metatags to save Supabase egress)
 export const LIST_SUBTITLE_COLUMNS =
-  "id, created_at, updated_at, title, image_url, genre, rating, year, season, episode, download_count, has_telegram";
-
-// 🟢 Download analytics — logs one event + bumps direct vs telegram counters via atomic RPC
-export function logDownload(
-  subtitleId: number | string | null | undefined,
-  variant: string = "direct",
-) {
-  if (subtitleId == null) return;
-  const idNum =
-    typeof subtitleId === "number" ? subtitleId : Number(subtitleId);
-  if (Number.isNaN(idNum)) return;
-
-  const normalizedVariant = variant === "telegram" ? "telegram" : "direct";
-
-  supabase
-    .rpc("log_subtitle_download", {
-      p_subtitle_id: idNum,
-      p_variant: normalizedVariant,
-    })
-    .then(({ error }) => {
-      if (error) console.warn("logDownload failed:", error.message);
-    });
-}
+  "id, slug, series_id, episode_code, episode_title, created_at, updated_at, title, image_url, genre, rating, year, season, episode, download_count, has_telegram";

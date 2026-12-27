@@ -3,7 +3,13 @@
   Content-Type: application/xml; charset=utf-8
   X-Robots-Tag: all
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600, s-maxage=3600
+  Cache-Control: public, max-age=3600, s-maxage=14400
+
+/sitemap-*.xml
+  Content-Type: application/xml; charset=utf-8
+  X-Robots-Tag: all
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600, s-maxage=14400
 
 /robots.txt
   Content-Type: text/plain; charset=utf-8
@@ -17,7 +23,7 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600, s-maxage=3600
 
-# Admin routes must never be indexed
+# Admin & API routes must never be indexed
 /manage-admin
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
@@ -26,15 +32,18 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
 
-# 1. Project එකේ Build වෙන JS, CSS, Web Fonts (assets / sub-folders එක්කම)
+/api/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+# 1. Immutable hashed assets
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 2. Local වගේ වෙනම තියෙන Images/Icons මොනවා හරි තියෙනවා නම්
 /images/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 3. HTML Pages (අලුතෙන් Site එක Update කරද්දී Visitors ලට එකපාර පෙන්නන්න)
+# 2. Default security & HTML revalidation headers
 /*
   Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff

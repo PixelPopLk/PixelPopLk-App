@@ -24,21 +24,35 @@ export function parseTitle(title: string): ParsedTitle {
   m = title.match(/^(.*?)[\s._-]+(\d{1,2})x(\d{1,3})(?:[\s._-]+(.+))?$/);
   if (m) return { showName: cleanShowName(m[1]), episode: { season: +m[2], episode: +m[3], episodeTitle: m[4]?.trim() } };
 
-  // 🔥 "Title Episode 1" හෝ "Title Ep 2" වැනි දෑ සාර්ථකව TV Series ලෙස හඳුනාගනී
   m = title.match(/^(.*?)[\s._-]+(?:Episode|Epi|Ep)[\s._-]?(\d{1,3})(?:[\s._-]+(.+))?$/i);
   if (m) return { showName: cleanShowName(m[1]), episode: { season: 1, episode: +m[2], episodeTitle: m[3]?.trim() } };
 
   return { showName: title.trim() };
 }
 
+export function slugifyTitle(title: string, year?: number | string | null): string {
+  let clean = (title || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!clean) clean = "subtitle";
+  const y = year != null ? String(year).trim() : "";
+  if (/^\d{4}$/.test(y) && !clean.endsWith(y)) {
+    clean = `${clean}-${y}`;
+  }
+  return clean;
+}
+
 export type SeriesEpisode = Subtitle & { season: number; episode: number; epTitle?: string };
 
 export type GridItem =
-  | { kind: "movie"; key: string; id: Subtitle["id"]; sub: Subtitle }
+  | { kind: "movie"; key: string; id: Subtitle["id"]; slug: string; sub: Subtitle }
   | {
       kind: "series";
       key: string;
-      id: Subtitle["id"]; // stable representative id used for the series landing URL
+      id: Subtitle["id"];
+      slug: string;
       showName: string;
       poster: string;
       latestDate: string;
@@ -53,11 +67,15 @@ function num(v: unknown): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-/** Series row if explicit season/episode cols present, OR title parses S/E AND genre is not "Movie". */
 function isSeriesRow(s: Subtitle): EpisodeInfo | null {
+  if (s.series_id != null || s.series_slug) {
+    const sNum = num(s.season) ?? 1;
+    const eNum = num(s.episode) ?? 1;
+    return { season: sNum, episode: eNum, episodeTitle: s.episode_title ?? undefined };
+  }
   const sNum = num(s.season);
   const eNum = num(s.episode);
-  if (sNum != null && eNum != null) return { season: sNum, episode: eNum };
+  if (sNum != null && eNum != null) return { season: sNum, episode: eNum, episodeTitle: s.episode_title ?? undefined };
 
   const g = (s.genre ?? "").toLowerCase();
   if (g.split(/[,/|]/).map((x) => x.trim()).includes("movie")) return null;
@@ -73,9 +91,9 @@ export function buildGridItems(subs: Subtitle[]): GridItem[] {
   for (const s of subs) {
     const ep = isSeriesRow(s);
     if (ep) {
-      const key = parseTitle(s.title).showName.toLowerCase();
+      const key = (s.series_slug || parseTitle(s.title).showName).toLowerCase();
       const list = groups.get(key) ?? [];
-      list.push({ ...s, season: ep.season, episode: ep.episode, epTitle: ep.episodeTitle });
+      list.push({ ...s, season: ep.season, episode: ep.episode, epTitle: s.episode_title || ep.episodeTitle });
       groups.set(key, list);
     } else {
       movies.push(s);
@@ -87,10 +105,12 @@ export function buildGridItems(subs: Subtitle[]): GridItem[] {
     const latest = [...eps].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0];
     const canonical = sorted.find((e) => e.season === 1 && e.episode === 1) ?? sorted[0];
     const showName = cleanShowName(parseTitle(latest.title).showName);
+    const seriesSlug = latest.series_slug || latest.slug || slugifyTitle(showName, latest.year);
     return {
       kind: "series",
       key: `series:${key}`,
       id: canonical.id,
+      slug: seriesSlug,
       showName,
       poster: latest.image_url,
       latestDate: latest.created_at,
@@ -104,6 +124,7 @@ export function buildGridItems(subs: Subtitle[]): GridItem[] {
     kind: "movie",
     key: `movie:${s.id}`,
     id: s.id,
+    slug: s.slug || slugifyTitle(s.title, s.year),
     sub: s,
   }));
 
@@ -114,6 +135,26 @@ export function buildGridItems(subs: Subtitle[]): GridItem[] {
   });
 }
 
+export const SINHALA_SUB_SUFFIX = "-sinhala-subtitles";
+
+export function withSinhalaSubSuffix(slug: string): string {
+  const clean = slug.toLowerCase().trim();
+  return clean.endsWith(SINHALA_SUB_SUFFIX) ? clean : `${clean}${SINHALA_SUB_SUFFIX}`;
+}
+
+export function stripSinhalaSubSuffix(slug: string): string {
+  const clean = slug.toLowerCase().trim();
+  return clean.endsWith(SINHALA_SUB_SUFFIX)
+    ? clean.slice(0, -SINHALA_SUB_SUFFIX.length)
+    : clean;
+}
+
+export function getItemHref(it: GridItem): string {
+  return it.kind === "movie"
+    ? `/movies/${withSinhalaSubSuffix(it.slug)}`
+    : `/tv-series/${withSinhalaSubSuffix(it.slug)}`;
+}
+
 export function itemTitle(it: GridItem) {
   return it.kind === "movie" ? it.sub.title : it.showName;
 }
@@ -122,10 +163,6 @@ export function itemPoster(it: GridItem) {
   return it.kind === "movie" ? it.sub.image_url : it.poster;
 }
 
-/**
- * TMDB stores posters at multiple widths. Keep manually supplied/non-TMDB
- * URLs untouched, while serving a smaller variant for the actual slot.
- */
 export function optimizePosterUrl(url: string, width: 185 | 342 | 500 | 780 | 1280): string {
   if (!url) return url;
   return url.replace(
@@ -143,17 +180,12 @@ export function splitGenres(raw: string | null | undefined): string[] {
   return raw.split(/[,/|]/).map((g) => g.trim()).filter(Boolean);
 }
 
-// 🔥 Simple/Mixed Case එන ඕනෑම Genre එකක් Capitalize කිරීමට (e.g. action -> Action, sci-fi -> Sci-Fi)
 export function formatGenre(genre: string): string {
   if (!genre) return "";
-
   const g = genre.trim().toLowerCase();
-
-  // විශේෂ අවස්ථා
   if (g === "sci-fi" || g === "scifi" || g === "sci fi") return "Sci-Fi";
   if (g === "tv series" || g === "tv-series") return "TV Series";
 
-  // සාමාන්‍ය වචන වල මුල් අකුර Capital කිරීම
   return g
     .split("-")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -163,16 +195,13 @@ export function formatGenre(genre: string): string {
     .join(" ");
 }
 
-// 🔥 Duplicates වළක්වා ගනිමින් සියලුම Genres Title Case (Action, Adventure, Sci-Fi) ලෙස Format කරයි
 export function itemGenres(it: GridItem): string[] {
   const raw = it.kind === "movie" ? [it.sub.genre] : it.episodes.map((e) => e.genre);
   const allGenres = raw.flatMap((g) => splitGenres(g)).map((g) => g.trim());
 
   const uniqueSet = new Set<string>();
   allGenres.forEach((g) => {
-    if (g) {
-      uniqueSet.add(formatGenre(g));
-    }
+    if (g) uniqueSet.add(formatGenre(g));
   });
   return Array.from(uniqueSet);
 }
@@ -192,7 +221,6 @@ export function formatRating(r: number | string | null | undefined) {
   return n.toFixed(1);
 }
 
-// Deterministic color badge per genre (accessible in both Light & Dark modes)
 const GENRE_PALETTE = [
   "bg-red-500/12 text-red-700 dark:text-red-300 border-red-500/25",
   "bg-orange-500/12 text-orange-700 dark:text-orange-300 border-orange-500/25",

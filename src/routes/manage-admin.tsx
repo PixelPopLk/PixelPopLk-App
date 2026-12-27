@@ -47,8 +47,8 @@ import {
   RotateCcw,
   FastForward,
 } from "lucide-react";
-import { supabase, SUBTITLES_TABLE, type Subtitle } from "@/integrations/supabase/client";
-import { splitGenres, genreBadgeClass, buildGridItems, parseTitle, cleanShowName, optimizePosterUrl } from "@/lib/subtitles";
+import { supabase, SUBTITLES_TABLE, SERIES_TABLE, type Subtitle } from "@/integrations/supabase/client";
+import { splitGenres, genreBadgeClass, buildGridItems, parseTitle, cleanShowName, optimizePosterUrl, slugifyTitle, withSinhalaSubSuffix } from "@/lib/subtitles";
 
 export const Route = createFileRoute("/manage-admin")({
   head: () => ({
@@ -478,6 +478,9 @@ function Dashboard() {
   const [tvSeason, setTvSeason] = useState("1");
   const [tvEpisode, setTvEpisode] = useState("1");
   const [tvEpTitle, setTvEpTitle] = useState("");
+  const [tvSeriesOverview, setTvSeriesOverview] = useState("");
+  const [tvBackdropUrl, setTvBackdropUrl] = useState("");
+  const [tvTmdbId, setTvTmdbId] = useState<number | null>(null);
 
   // TMDB Instant Search & Auto-Fill
   const [tmdbQuery, setTmdbQuery] = useState("");
@@ -683,7 +686,7 @@ function Dashboard() {
     }
   };
 
-  const applyTmdbData = (item: any, type: "movie" | "tv") => {
+  const applyTmdbData = async (item: any, type: "movie" | "tv") => {
     setMediaMode(type);
     const title = item.title || item.name || "";
     const year =
@@ -697,9 +700,9 @@ function Dashboard() {
 
     const rating = item.vote_average ? Number(item.vote_average).toFixed(1) : "";
     const imageUrl = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : "";
+    const backdropUrl = item.backdrop_path ? `https://image.tmdb.org/t/p/w1280${item.backdrop_path}` : "";
     const overview = item.overview || "";
 
-    // Genres: if array of objects or ids
     let genres = "";
     if (Array.isArray(item.genres)) {
       genres = item.genres.map((g: any) => g.name).join(", ");
@@ -707,20 +710,47 @@ function Dashboard() {
 
     if (type === "tv") {
       setTvShowName(title);
+      setTvSeriesOverview(overview);
+      setTvBackdropUrl(backdropUrl);
+      setTvTmdbId(item.id ? Number(item.id) : null);
       set("season", tvSeason);
       set("episode", tvEpisode);
-      updateTvTitle(title, tvSeason, tvEpisode, tvEpTitle);
+
+      // Fetch episode-specific title & plot from TMDB so Episode 1 doesn't copy the Series Overview
+      let epSpecificTitle = tvEpTitle;
+      let epSpecificDesc = overview;
+      if (item.id && tmdbKey) {
+        try {
+          const epRes = await fetch(
+            `https://api.themoviedb.org/3/tv/${item.id}/season/${Number(tvSeason) || 1}/episode/${Number(tvEpisode) || 1}?api_key=${tmdbKey}&language=en-US`,
+          );
+          if (epRes.ok) {
+            const epJson = await epRes.json();
+            if (epJson.name) {
+              epSpecificTitle = epJson.name;
+              setTvEpTitle(epJson.name);
+            }
+            if (epJson.overview) {
+              epSpecificDesc = epJson.overview;
+            }
+          }
+        } catch {
+          /* fall back to show overview */
+        }
+      }
+      updateTvTitle(title, tvSeason, tvEpisode, epSpecificTitle);
+      set("description", epSpecificDesc);
     } else {
       set("title", year ? `${title} (${year})` : title);
       set("season", "");
       set("episode", "");
+      set("description", overview);
     }
 
     set("image_url", imageUrl);
     set("year", year);
     set("rating", rating);
     if (genres) set("genre", genres);
-    set("description", overview);
 
     setTmdbResults([]);
     setStatus({ type: "success", msg: `Auto-filled details for "${title}"! ✨` });
@@ -730,6 +760,8 @@ function Dashboard() {
     const num = (v: string) => (v.trim() === "" ? null : Number.isNaN(Number(v)) ? v.trim() : Number(v));
     const s = form.season.trim() === "" ? null : Number(form.season);
     const e = form.episode.trim() === "" ? null : Number(form.episode);
+    const isTv = mediaMode === "tv" && s != null && e != null;
+    const epCode = isTv ? `s${String(s).padStart(2, "0")}e${String(e).padStart(2, "0")}` : null;
 
     return {
       title: form.title.trim(),
@@ -742,30 +774,23 @@ function Dashboard() {
       genre: form.genre.trim() || null,
       season: s,
       episode: e,
+      episode_code: epCode,
+      episode_title: isTv ? tvEpTitle.trim() || null : null,
       metatags: form.metatags.trim() || null,
     };
   };
 
   // Broadcast to Telegram Helper
-  const sendTelegramBroadcast = async (row: any, isUpdate: boolean) => {
+  const sendTelegramBroadcast = async (row: any, isUpdate: boolean, seriesSlug?: string | null) => {
     if (!tgBotToken || !tgChatId) return;
     try {
       const siteUrl = "https://pixelpoplk.pages.dev";
       const isSeries = row.season != null && row.episode != null;
-      // Resolve the canonical TV-series landing page (S01E01 ID), not the individual episode URL.
-      const seriesItem = isSeries
-        ? buildGridItems([
-            ...((rows ?? []).filter((item: any) => String(item.id) !== String(row.id))),
-            row,
-          ]).find(
-            (item) =>
-              item.kind === "series" &&
-              item.episodes.some((episode) => String(episode.id) === String(row.id)),
-          )
-        : null;
-      const downloadTargetUrl = isSeries
-        ? `${siteUrl}/content/${seriesItem?.id ?? row.id}`
-        : `${siteUrl}/content/${row.id}`;
+      const downloadTargetUrl = isSeries && seriesSlug
+        ? `${siteUrl}/tv-series/${withSinhalaSubSuffix(seriesSlug)}${row.episode_code ? `/${row.episode_code}` : ""}`
+        : row.slug
+          ? `${siteUrl}/movies/${withSinhalaSubSuffix(row.slug)}`
+          : `${siteUrl}/content/${row.id}`;
 
       const title = escapeHtml(row.title);
       const desc = row.description
@@ -778,20 +803,19 @@ function Dashboard() {
       const status = isUpdate ? "🔄 UPDATE" : "🎬 NEW";
       const channelLine = `Join ${tgChatId.startsWith("@") ? tgChatId : "@pixelpoplk"} for more updates! ❤`;
 
-      // Default preserves the existing caption layout. Themes only change presentation.
       let caption = "";
       switch (tgPostLayout) {
         case "theme1":
-          caption = `<b>╭── ${status} ──╮</b>\n<b>${title}</b>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\\n")}\n\n${desc ? `<b>📝 STORY</b>\n<i>${desc}</i>\n\n` : ""}${channelLine}`;
+          caption = `<b>╭── ${status} ──╮</b>\n<b>${title}</b>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}\n\n${desc ? `<b>📝 STORY</b>\n<i>${desc}</i>\n\n` : ""}${channelLine}`;
           break;
         case "theme2":
-          caption = `<b>✨ ${status}: ${title}</b>\n━━━━━━━━━━━━━━\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\\n")}\n${desc ? `\n<b>📖 OVERVIEW</b>\n<i>${desc}</i>\n` : ""}\n━━━━━━━━━━━━━━\n${channelLine}`;
+          caption = `<b>✨ ${status}: ${title}</b>\n━━━━━━━━━━━━━━\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}\n${desc ? `\n<b>📖 OVERVIEW</b>\n<i>${desc}</i>\n` : ""}\n━━━━━━━━━━━━━━\n${channelLine}`;
           break;
         case "theme3":
-          caption = `<b>🎞️ ${title}</b>\n< i>${status}</i>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("  •  ")}${desc ? `\n\n📝 <i>${desc}</i>` : ""}\n\n❤️ ${channelLine}`;
+          caption = `<b>🎞️ ${title}</b>\n<i>${status}</i>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("  •  ")}${desc ? `\n\n📝 <i>${desc}</i>` : ""}\n\n❤️ ${channelLine}`;
           break;
         case "theme4":
-          caption = `<b>${status} | ${title}</b>\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\\n")}${desc ? `\n\n<i>${desc}</i>` : ""}\n\n${channelLine}`;
+          caption = `<b>${status} | ${title}</b>\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}${desc ? `\n\n<i>${desc}</i>` : ""}\n\n${channelLine}`;
           break;
         default:
           caption = isUpdate
@@ -833,7 +857,56 @@ function Dashboard() {
     }
 
     setStatus({ type: "saving" });
-    const payload = buildPayload();
+    const basePayload = buildPayload();
+    let seriesId: number | null = null;
+    let seriesSlug: string | null = null;
+
+    // Ensure TV Series episodes are linked to a dedicated public.series row
+    if (mediaMode === "tv" && basePayload.season != null && basePayload.episode != null) {
+      const showClean = cleanShowName(tvShowName || parseTitle(basePayload.title).showName);
+      const seriesKey = showClean.toLowerCase();
+      const proposedSlug = slugifyTitle(showClean, basePayload.year);
+
+      const { data: existingSeries } = await supabase
+        .from(SERIES_TABLE)
+        .select("id, slug, overview")
+        .eq("series_key", seriesKey)
+        .maybeSingle();
+
+      if (existingSeries) {
+        seriesId = existingSeries.id;
+        seriesSlug = existingSeries.slug;
+      } else {
+        const { data: createdSeries, error: serErr } = await supabase
+          .from(SERIES_TABLE)
+          .insert({
+            slug: proposedSlug,
+            title: showClean,
+            series_key: seriesKey,
+            year: typeof basePayload.year === "number" ? basePayload.year : null,
+            poster_url: basePayload.image_url,
+            backdrop_url: tvBackdropUrl || null,
+            genre: basePayload.genre,
+            rating: typeof basePayload.rating === "number" ? basePayload.rating : null,
+            overview: tvSeriesOverview.trim() || `${showClean} TV Series Sinhala Subtitles.`,
+            tmdb_id: tvTmdbId,
+          })
+          .select("id, slug")
+          .single();
+
+        if (serErr) {
+          setStatus({ type: "error", msg: `Series creation failed: ${serErr.message}` });
+          return;
+        }
+        seriesId = createdSeries.id;
+        seriesSlug = createdSeries.slug;
+      }
+    }
+
+    const payload = {
+      ...basePayload,
+      series_id: seriesId,
+    };
 
     const query = editing
       ? supabase.from(SUBTITLES_TABLE).update(payload).eq("id", form.id as Subtitle["id"]).select()
@@ -848,9 +921,8 @@ function Dashboard() {
 
     const savedRow = dbData?.[0];
 
-    // Broadcast to Telegram if selected
     if (savedRow && postToTelegram) {
-      await sendTelegramBroadcast(savedRow, editing);
+      await sendTelegramBroadcast(savedRow, editing, seriesSlug);
     }
 
     if (isNextEpisode) {
@@ -997,16 +1069,15 @@ function Dashboard() {
         tvTotalAll: 0,
         tvDirectAll: 0,
         tvTgAll: 0,
-        total30d: 0,
-        direct30d: 0,
-        tg30d: 0,
-        todayCount: 0,
-        yesterdayCount: 0,
-        growthPct: 0,
+        todayTotal: 0,
+        todayDirect: 0,
+        todayTelegram: 0,
+        weekTotal: 0,
         movieCount: catalogCounts.movieCount,
         tvEpisodeCount: catalogCounts.tvEpisodeCount,
-        seriesCount: 0,
+        tvSeriesCount: 0,
         dailyChartData: [],
+        distributionData: [] as { name: string; value: number; color: string }[],
         hourlyCounts: [],
         topMovies: [],
         seriesStats: [],

@@ -1,13 +1,16 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { Menu, Search, X, ArrowLeft, Sun, Moon } from "lucide-react";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import { Sidebar } from "./Sidebar";
 import { TelegramIcon, FacebookIcon } from "./SocialIcons";
 import { searchFuzzy } from "@/lib/fuzzySearch";
+import { optimizePosterUrl, withSinhalaSubSuffix } from "@/lib/subtitles";
 
 export interface SearchItem {
-  id: string;
+  id: string | number;
+  slug?: string;
+  href?: string;
   title: string;
   type: "Movie" | "TV Series";
   year?: string;
@@ -17,17 +20,16 @@ export interface SearchItem {
 
 export function LogoIcon({ className = "w-9 h-9" }: { className?: string }) {
   return (
-    <img 
-      src="/logo.png" 
-      alt="PixelPop LK Logo" 
+    <img
+      src="/logo.png"
+      alt="PixelPop LK Logo"
       width={40}
       height={40}
       decoding="async"
-      className={`${className} object-contain`} 
+      className={`${className} object-contain`}
     />
   );
 }
-
 
 interface NavbarProps {
   showSearch?: boolean;
@@ -52,7 +54,6 @@ export function Navbar({
   const [showPopup, setShowPopup] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // Dark/Light Theme State Logic
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== "undefined") {
       return document.documentElement.classList.contains("dark");
@@ -83,7 +84,6 @@ export function Navbar({
     }
   }, []);
 
-  // Search Container එකෙන් එලිය ක්ලික් කල විට පමණක් Dropdown එක close වීම
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
@@ -97,14 +97,15 @@ export function Navbar({
   const filteredResults = searchFuzzy(searchResults, query);
 
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/80 border-b border-border transition-colors duration-300">
+    <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/85 border-b border-border transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-        
-        {/* Left: Menu & Logo */}
         <div className="flex items-center gap-3 shrink-0">
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
-              <button className="p-2 rounded-xl hover:bg-muted/40 transition cursor-pointer text-foreground hover:text-primary" aria-label="Open menu">
+              <button
+                className="p-2 rounded-xl hover:bg-muted/40 transition cursor-pointer text-foreground hover:text-primary"
+                aria-label="Open menu"
+              >
                 <Menu className="w-5 h-5" />
               </button>
             </SheetTrigger>
@@ -140,10 +141,16 @@ export function Navbar({
             >
               Latest
             </Link>
+            <Link
+              to="/tools/subtitle-sync"
+              activeProps={{ className: "bg-primary/15 text-primary" }}
+              className="px-3 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/50 transition"
+            >
+              Sync Tool
+            </Link>
           </nav>
         </div>
 
-        {/* Center: Search Bar with Auto Dropdown Popup */}
         {showSearch && setQuery && (
           <div ref={searchRef} className="flex-1 max-w-xl mx-auto relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -155,7 +162,7 @@ export function Navbar({
                 setShowPopup(true);
               }}
               onFocus={() => setShowPopup(true)}
-              placeholder="Search movies, series, episodes…"
+              placeholder="Search movies, series, Sinhala…"
               className="w-full pl-10 pr-10 py-2 rounded-full bg-muted/60 border border-border focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 text-sm transition"
             />
             {query && (
@@ -171,51 +178,59 @@ export function Navbar({
               </button>
             )}
 
-            {/* Auto Popup Dropdown */}
             {showPopup && query.trim() !== "" && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-background/95 backdrop-blur-md border border-border rounded-2xl shadow-2xl z-50 overflow-hidden max-h-96 overflow-y-auto p-2 divide-y divide-border/40">
                 {filteredResults.length > 0 ? (
-                  filteredResults.map((item) => (
-                    <Link
-                      key={item.id}
-                      to="/content/$id"
-                      params={{ id: String(item.id) }}
-                      onClick={() => {
-                        setShowPopup(false);
-                        setQuery("");
-                      }}
-                      className="flex items-center gap-3 p-2.5 hover:bg-muted/70 rounded-xl cursor-pointer transition group"
-                    >
-                      {item.posterUrl ? (
-                        <img
-                          src={item.posterUrl}
-                          alt={item.title}
-                          className="w-12 h-16 object-cover rounded-lg shrink-0 bg-muted border border-border/50 group-hover:scale-105 transition-transform"
-                        />
-                      ) : (
-                        <div className="w-12 h-16 rounded-lg bg-muted border border-border/50 flex items-center justify-center text-[10px] text-muted-foreground font-bold shrink-0">
-                          NO COVER
-                        </div>
-                      )}
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-sm font-bold text-foreground group-hover:text-primary truncate transition">
-                            {item.title}
-                          </h4>
-                          <span className="text-[10px] bg-primary/20 text-primary font-bold px-2 py-0.5 rounded-full shrink-0">
-                            {item.type}
-                          </span>
-                        </div>
-
-                        {item.year && (
-                          <span className="text-xs text-muted-foreground font-medium block mt-0.5">
-                            {item.year}
-                          </span>
+                  filteredResults.map((item) => {
+                    const targetHref =
+                      item.href ??
+                      (item.type === "TV Series" && item.slug
+                        ? `/tv-series/${withSinhalaSubSuffix(item.slug)}`
+                        : item.slug
+                          ? `/movies/${withSinhalaSubSuffix(item.slug)}`
+                          : `/content/${item.id}`);
+                    return (
+                      <Link
+                        key={String(item.id)}
+                        to={targetHref as any}
+                        onClick={() => {
+                          setShowPopup(false);
+                          setQuery("");
+                        }}
+                        className="flex items-center gap-3 p-2.5 hover:bg-muted/70 rounded-xl cursor-pointer transition group"
+                      >
+                        {item.posterUrl ? (
+                          <img
+                            src={optimizePosterUrl(item.posterUrl, 185)}
+                            alt={item.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-12 h-16 object-cover rounded-lg shrink-0 bg-muted border border-border/50 group-hover:scale-105 transition-transform"
+                          />
+                        ) : (
+                          <div className="w-12 h-16 rounded-lg bg-muted border border-border/50 flex items-center justify-center text-[10px] text-muted-foreground font-bold shrink-0">
+                            NO IMG
+                          </div>
                         )}
-                      </div>
-                    </Link>
-                  ))
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-sm font-bold text-foreground group-hover:text-primary truncate transition">
+                              {item.title}
+                            </h4>
+                            <span className="text-[10px] bg-primary/20 text-primary font-bold px-2 py-0.5 rounded-full shrink-0">
+                              {item.type}
+                            </span>
+                          </div>
+                          {item.year && (
+                            <span className="text-xs text-muted-foreground font-medium block mt-0.5">
+                              {item.year}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })
                 ) : (
                   <div className="p-4 text-center text-sm text-muted-foreground">
                     No movies or TV series found for "<span className="text-foreground font-semibold">{query}</span>"
@@ -226,10 +241,7 @@ export function Navbar({
           </div>
         )}
 
-        {/* Right: Theme Toggle & Social Links / Back Button */}
         <div className="flex items-center gap-2 shrink-0">
-          
-          {/* 🔥 Theme Toggle Button */}
           <button
             onClick={toggleTheme}
             className="p-2 rounded-full bg-muted/60 border border-border hover:bg-muted text-foreground transition cursor-pointer flex items-center justify-center"
@@ -244,7 +256,10 @@ export function Navbar({
               to={backTo as any}
               className="inline-flex min-w-0 max-w-[45vw] items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition font-medium ml-2"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" /> <span className="min-w-0 truncate" title={backText}>{backText}</span>
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span className="min-w-0 truncate" title={backText}>
+                {backText}
+              </span>
             </Link>
           ) : (
             <div className="hidden md:flex items-center gap-2.5">
@@ -269,7 +284,6 @@ export function Navbar({
             </div>
           )}
         </div>
-
       </div>
     </header>
   );

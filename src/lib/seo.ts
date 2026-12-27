@@ -1,3 +1,6 @@
+export const SITE_URL = "https://pixelpoplk.pages.dev";
+export const DEFAULT_SHARE_IMAGE = `${SITE_URL}/og-banner.png`;
+
 type SeoDescriptionInput = {
   metatags?: string | null;
   description?: string | null;
@@ -15,13 +18,11 @@ const MAX_DESCRIPTION_LENGTH = 160;
 
 function truncateDescription(value: string) {
   if (value.length <= MAX_DESCRIPTION_LENGTH) return value;
-
   const truncated = value.slice(0, MAX_DESCRIPTION_LENGTH - 1);
   const lastSpace = truncated.lastIndexOf(" ");
   return `${(lastSpace > 80 ? truncated.slice(0, lastSpace) : truncated).trim()}…`;
 }
 
-/** Builds unique, page-type-specific SEO descriptions for PixelPopLK. */
 export function buildSeoDescription(input: SeoDescriptionInput) {
   const name = input.kind === "episode" ? (input.showName || input.title) : input.title;
   const yearSuffix = input.year ? ` (${input.year})` : "";
@@ -51,4 +52,20 @@ export function buildSeoDescription(input: SeoDescriptionInput) {
   return truncateDescription(
     cleanSnippet ? `${base} ${cleanSnippet}` : `${base} සිංහල උපසිරැසි නොමිලේ බාගත කරගන්න.`,
   );
+}
+
+export function shareImageUrl(imageUrl?: string | null) {
+  return imageUrl?.trim() || DEFAULT_SHARE_IMAGE;
+}
+
+export function buildBreadcrumbSchema(items: Array<{ name: string; url: string }>) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
 }
