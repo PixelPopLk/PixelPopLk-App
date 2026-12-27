@@ -62,9 +62,35 @@ const SAFE_COLUMNS =
   "id, title, year, image_url, genre, rating, description, season, episode, created_at, updated_at, metatags, has_telegram";
 
 async function fetchContentData(id: string): Promise<Subtitle[]> {
+  // Series cards use their database slug in the URL. This avoids treating a
+  // series.id as a subtitles.id when those independent sequences overlap.
+  if (!/^\d+$/.test(id)) {
+    const slug = id.trim();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) throw notFound();
+
+    const { data: seriesRecord, error: seriesError } = await supabase
+      .from("series")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (seriesError) throw seriesError;
+    if (!seriesRecord) throw notFound();
+
+    const { data: seriesEpisodes, error: episodesError } = await supabase
+      .from(SUBTITLES_TABLE)
+      .select(SAFE_COLUMNS)
+      .eq("series_id", seriesRecord.id)
+      .order("created_at", { ascending: true })
+      .limit(200);
+
+    if (episodesError) throw episodesError;
+    if (!seriesEpisodes?.length) throw notFound();
+    return seriesEpisodes as Subtitle[];
+  }
+
   // Accept only plain positive decimal IDs. Number() alone also accepts
   // values such as hexadecimal or scientific notation that are not route IDs.
-  if (!/^\d+$/.test(id)) throw notFound();
   const numericId = Number(id);
   if (!Number.isSafeInteger(numericId) || numericId <= 0) throw notFound();
 
@@ -195,6 +221,11 @@ function findItem(data: Subtitle[], id: string): GridItem | null {
   for (const it of items) {
     if (it.kind === "series" && it.episodes.some((e) => String(e.id) === id))
       return it;
+  }
+  // Slug routes load episodes by series_id, so their rebuilt GridItem has a
+  // numeric episode ID rather than the slug used in the current URL.
+  if (!/^\d+$/.test(id)) {
+    return items.find((it) => it.kind === "series") ?? null;
   }
   return null;
 }
@@ -342,14 +373,7 @@ function ContentPage() {
 
   const item = useMemo<GridItem | null>(() => {
     if (!data) return null;
-    const items = buildGridItems(data);
-    const direct = items.find((it) => String(it.id) === id);
-    if (direct) return direct;
-    for (const it of items) {
-      if (it.kind === "series" && it.episodes.some((e) => String(e.id) === id))
-        return it;
-    }
-    return null;
+    return findItem(data, id);
   }, [data, id]);
 
   const titleName = item
