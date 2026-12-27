@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { Download, Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 const DIRECT_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const AD_LOAD_DELAY_SECONDS = 7;
 
 interface DownloadButtonProps {
   subtitleId: string | number;
@@ -21,50 +20,6 @@ function triggerFileDownload(href: string) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-}
-
-function openDelayedAdTab(adUrl: string, delaySeconds: number) {
-  try {
-    const adWin = window.open("about:blank", "_blank");
-    if (!adWin) return;
-    adWin.opener = null;
-
-    const safeUrl = adUrl.replace(/"/g, "&quot;");
-    adWin.document.open();
-    adWin.document.write(`<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="refresh" content="${delaySeconds};url=${safeUrl}" />
-  <title>Sponsor — PixelPopLK</title>
-  <style>
-    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e0e12;color:#f4f4f5;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
-    .box{max-width:360px;width:100%;padding:28px;border-radius:20px;background:#18181f;border:1px solid rgba(255,255,255,.1)}
-    .spin{width:38px;height:38px;margin:0 auto 16px;border-radius:50%;border:3px solid rgba(239,68,68,.25);border-top-color:#ef4444;animation:s .8s linear infinite}
-    @keyframes s{to{transform:rotate(360deg)}}
-    p{color:#a1a1aa;font-size:14px;margin:8px 0 0}
-    b{color:#fff}
-  </style>
-</head>
-<body>
-  <div class="box">
-    <div class="spin"></div>
-    <h1 style="font-size:18px;margin:0">Loading Sponsor Page</h1>
-    <p>Redirecting in <b id="c">${delaySeconds}</b>s...</p>
-  </div>
-  <script>
-    var s=${delaySeconds};
-    var el=document.getElementById('c');
-    var t=setInterval(function(){s--;if(el&&s>=0)el.textContent=s;if(s<=0){clearInterval(t);location.replace(${JSON.stringify(adUrl)});}},1000);
-  </script>
-</body>
-</html>`);
-    adWin.document.close();
-  } catch {
-    /* ignore popup restrictions */
-  }
 }
 
 export function DownloadButton({
@@ -113,8 +68,8 @@ export function DownloadButton({
     e.stopPropagation();
     setErrorMsg("");
 
-    // Open sponsor tab synchronously on click, loading the ad URL after 7 seconds
-    openDelayedAdTab(DIRECT_AD_URL, AD_LOAD_DELAY_SECONDS);
+    // Open Ad URL immediately in a new tab on click
+    window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
 
     let targetUrl = signedUrl;
     if (!targetUrl) {

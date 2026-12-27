@@ -21,6 +21,26 @@ import {
 } from "@/components/ui/accordion";
 import { TelegramIcon, FacebookIcon } from "./SocialIcons";
 
+const SIDEBAR_CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
+const AD_COOLDOWN_MS = 7_000;
+const LAST_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
+
+function triggerAdWithCooldown() {
+  if (typeof window === "undefined") return;
+  const p = window.location.pathname;
+  if (p.startsWith("/manage-admin") || p === "/dmca" || p === "/sinhala-subtitle-service") return;
+  try {
+    const lastAdTime = Number(localStorage.getItem(LAST_AD_STORAGE_KEY) || 0);
+    const now = Date.now();
+    if (!Number.isFinite(lastAdTime) || now - lastAdTime >= AD_COOLDOWN_MS) {
+      localStorage.setItem(LAST_AD_STORAGE_KEY, String(now));
+      window.open(SIDEBAR_CLICK_AD_URL, "_blank", "noopener,noreferrer");
+    }
+  } catch {
+    /* noop */
+  }
+}
+
 const MOVIE_GENRES = ["Action", "Sci-Fi", "Horror", "Thriller", "Comedy", "Romance", "Drama"];
 const TV_GENRES = ["Action", "Drama", "Mystery", "Animation", "Crime", "Sci-Fi", "Comedy"];
 
@@ -32,6 +52,7 @@ export function Sidebar({ onClose }: SidebarProps) {
   const navigate = useNavigate();
 
   const handleCategoryClick = (genre: string) => {
+    triggerAdWithCooldown();
     navigate({
       to: "/genres/$genre",
       params: {
@@ -42,11 +63,15 @@ export function Sidebar({ onClose }: SidebarProps) {
   };
 
   const handleRouteClick = (toPath: string) => {
+    if (toPath !== "/dmca" && toPath !== "/sinhala-subtitle-service") {
+      triggerAdWithCooldown();
+    }
     navigate({ to: toPath as any });
     onClose();
   };
 
   const handleHomeClick = () => {
+    triggerAdWithCooldown();
     navigate({
       to: "/",
       search: {
