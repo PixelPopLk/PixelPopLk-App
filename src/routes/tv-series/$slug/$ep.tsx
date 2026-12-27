@@ -18,6 +18,7 @@ import { DownloadButton } from "@/components/InstantDownloadButton";
 import { AdvertisingPromotion } from "@/components/AdvertisingPromotion";
 import { DmcaModal } from "@/components/DmcaModal";
 import { ShareBar } from "@/components/ShareBar";
+import { SeoTagsCloud } from "@/components/SeoTagsCloud";
 import { CommentsSection } from "@/components/CommentsSection";
 import { Footer } from "@/components/Footer";
 
@@ -316,7 +317,7 @@ function EpisodeDetailPage() {
                 <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary mb-2">
                   Episode Synopsis
                 </h2>
-                <p className="text-[15px] leading-relaxed text-foreground/85 whitespace-pre-line">
+                <p className="text-[15px] leading-relaxed text-foreground/85 whitespace-pre-line text-justify [text-align-last:left]">
                   {ep.description ||
                     `${series.title} Season ${ep.season_num} Episode ${ep.episode_num} Sinhala subtitle synced for WEB-DL and BluRay releases.`}
                 </p>
@@ -438,6 +439,8 @@ function EpisodeDetailPage() {
             </div>
           </section>
         )}
+
+        <SeoTagsCloud title={series.title} year={year} isSeries />
 
         <CommentsSection commentTargetId={String(ep.id)} />
       </main>

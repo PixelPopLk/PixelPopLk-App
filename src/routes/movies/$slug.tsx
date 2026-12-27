@@ -10,6 +10,7 @@ import { AdvertisingPromotion } from "@/components/AdvertisingPromotion";
 import { DmcaModal } from "@/components/DmcaModal";
 import { ShareBar } from "@/components/ShareBar";
 import { RelatedGrid, type RelatedEntry } from "@/components/RelatedGrid";
+import { SeoTagsCloud } from "@/components/SeoTagsCloud";
 import { CommentsSection } from "@/components/CommentsSection";
 import { Footer } from "@/components/Footer";
 
@@ -253,7 +254,7 @@ function MovieDetailPage() {
                     <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary mb-2">
                       Overview
                     </h2>
-                    <p className="text-[15px] leading-relaxed text-foreground/85 whitespace-pre-line break-words">
+                    <p className="text-[15px] leading-relaxed text-foreground/85 whitespace-pre-line break-words text-justify [text-align-last:left]">
                       {movie.description}
                     </p>
                   </div>
@@ -310,6 +311,8 @@ function MovieDetailPage() {
         </article>
 
         <RelatedGrid kind="movie" items={related} genres={genres} />
+
+        <SeoTagsCloud title={movie.title} year={year} isSeries={false} />
 
         <CommentsSection commentTargetId={String(movie.id)} />
       </main>

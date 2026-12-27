@@ -9,6 +9,7 @@ import { AdvertisingPromotion } from "@/components/AdvertisingPromotion";
 import { DmcaModal } from "@/components/DmcaModal";
 import { ShareBar } from "@/components/ShareBar";
 import { RelatedGrid, type RelatedEntry } from "@/components/RelatedGrid";
+import { SeoTagsCloud } from "@/components/SeoTagsCloud";
 import { CommentsSection } from "@/components/CommentsSection";
 import { Footer } from "@/components/Footer";
 
@@ -282,7 +283,7 @@ function SeriesDetailPage() {
                   <h2 className="text-[11px] font-bold uppercase tracking-[0.18em] text-primary mb-2">
                     Series Overview
                   </h2>
-                  <p className="text-[15px] leading-relaxed text-foreground/85 whitespace-pre-line break-words">
+                  <p className="text-[15px] leading-relaxed text-foreground/85 whitespace-pre-line break-words text-justify [text-align-last:left]">
                     {series.overview}
                   </p>
                 </div>
@@ -388,6 +389,8 @@ function SeriesDetailPage() {
         <AdvertisingPromotion />
 
         <RelatedGrid kind="series" items={related} genres={genres} />
+
+        <SeoTagsCloud title={series.title} year={year || undefined} isSeries />
 
         <CommentsSection commentTargetId={commentTargetId} />
       </main>
