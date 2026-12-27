@@ -11,6 +11,7 @@ import { DmcaModal } from "@/components/DmcaModal";
 import { ShareBar } from "@/components/ShareBar";
 import { RelatedGrid, type RelatedEntry } from "@/components/RelatedGrid";
 import { CommentsSection } from "@/components/CommentsSection";
+import { Footer } from "@/components/Footer";
 
 type SeriesEpisodeRow = {
   id: number;
@@ -414,6 +415,7 @@ function SeriesDetailPage() {
       </main>
 
       <DmcaModal isOpen={dmcaOpen} onClose={() => setDmcaOpen(false)} initialTitle={series.title} />
+      <Footer />
     </div>
   );
 }

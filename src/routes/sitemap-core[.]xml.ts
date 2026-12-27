@@ -65,6 +65,36 @@ export const Route = createFileRoute("/sitemap-core.xml")({
             changefreq: "monthly",
             priority: "0.7",
           },
+          {
+            loc: `${SITE_URL}/about`,
+            lastmod: today,
+            changefreq: "monthly",
+            priority: "0.6",
+          },
+          {
+            loc: `${SITE_URL}/support`,
+            lastmod: today,
+            changefreq: "monthly",
+            priority: "0.6",
+          },
+          {
+            loc: `${SITE_URL}/dmca`,
+            lastmod: today,
+            changefreq: "monthly",
+            priority: "0.5",
+          },
+          {
+            loc: `${SITE_URL}/privacy-policy`,
+            lastmod: today,
+            changefreq: "monthly",
+            priority: "0.5",
+          },
+          {
+            loc: `${SITE_URL}/cookies`,
+            lastmod: today,
+            changefreq: "monthly",
+            priority: "0.5",
+          },
           ...CORE_GENRES.filter((g) => activeGenres.size === 0 || activeGenres.has(g)).map((g) => ({
             loc: `${SITE_URL}/genres/${g}`,
             lastmod: today,

@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
+import { FloatingBottomNav } from "../components/FloatingBottomNav";
 
 const POPUNDER_SCRIPT_URL = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
 
@@ -284,6 +285,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <PwaInstallPrompt />
       <Outlet />
+      <FloatingBottomNav />
     </QueryClientProvider>
   );
 }

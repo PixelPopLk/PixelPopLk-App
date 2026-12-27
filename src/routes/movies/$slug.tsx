@@ -11,6 +11,7 @@ import { DmcaModal } from "@/components/DmcaModal";
 import { ShareBar } from "@/components/ShareBar";
 import { RelatedGrid, type RelatedEntry } from "@/components/RelatedGrid";
 import { CommentsSection } from "@/components/CommentsSection";
+import { Footer } from "@/components/Footer";
 
 type MoviePagePayload = {
   movie: Subtitle;
@@ -313,29 +314,8 @@ function MovieDetailPage() {
         <CommentsSection commentTargetId={String(movie.id)} />
       </main>
 
-      {/* Mobile Sticky Bottom Action Bar */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background/90 backdrop-blur-xl border-t border-border px-4 py-2.5 flex items-center gap-2">
-        <DownloadButton
-          subtitleId={movie.id}
-          title={movie.title}
-          label="Download Sub"
-          variant="direct"
-          compact
-          className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-primary text-primary-foreground text-xs font-bold shadow-glow cursor-pointer"
-        />
-        {Boolean(movie.has_telegram) && (
-          <DownloadButton
-            subtitleId={movie.id}
-            title={movie.title}
-            label="Telegram"
-            variant="telegram"
-            compact
-            className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-sky-600 text-white text-xs font-bold cursor-pointer"
-          />
-        )}
-      </div>
-
       <DmcaModal isOpen={dmcaOpen} onClose={() => setDmcaOpen(false)} initialTitle={movie.title} />
+      <Footer />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { transliterateSinhalaToEng } from "@/lib/fuzzySearch";
 import { SITE_URL } from "@/lib/seo";
 import { Navbar } from "@/components/Navbar";
 import { SubtitleCard } from "@/components/SubtitleCard";
+import { Footer } from "@/components/Footer";
 
 const searchParamsSchema = z.object({
   q: z.string().optional().catch(""),
@@ -152,6 +153,7 @@ function SearchPage() {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 }

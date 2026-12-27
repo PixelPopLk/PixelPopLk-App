@@ -6,6 +6,7 @@ import { buildGridItems, getItemHref, itemTitle } from "@/lib/subtitles";
 import { buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 import { Navbar } from "@/components/Navbar";
 import { SubtitleCard } from "@/components/SubtitleCard";
+import { Footer } from "@/components/Footer";
 
 async function fetchLatestReleases(): Promise<Subtitle[]> {
   const { data, error } = await supabase.rpc("search_homepage_subtitles", {
@@ -113,6 +114,7 @@ function LatestPage() {
           ))}
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

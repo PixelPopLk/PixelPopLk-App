@@ -6,6 +6,7 @@ import { buildGridItems, formatGenre, getItemHref, itemTitle } from "@/lib/subti
 import { buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 import { Navbar } from "@/components/Navbar";
 import { SubtitleCard } from "@/components/SubtitleCard";
+import { Footer } from "@/components/Footer";
 
 const ALL_GENRES = [
   "action",
@@ -170,6 +171,7 @@ function GenrePage() {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 }

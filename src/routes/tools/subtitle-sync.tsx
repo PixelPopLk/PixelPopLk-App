@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, Download, Upload, RotateCcw, CheckCircle2, FileText } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 import { buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 
 const TITLE = "Free SRT Subtitle Timing Sync Tool | PixelPopLK";
@@ -228,6 +229,7 @@ function SubtitleSyncToolPage() {
           </Link>
         </p>
       </main>
+      <Footer />
     </div>
   );
 }

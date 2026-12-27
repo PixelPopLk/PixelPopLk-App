@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SitemapSeriesDotxmlRouteImport } from './routes/sitemap-series[.]xml'
 import { Route as SitemapMoviesDotxmlRouteImport } from './routes/sitemap-movies[.]xml'
@@ -16,8 +17,12 @@ import { Route as SitemapEpisodesDotxmlRouteImport } from './routes/sitemap-epis
 import { Route as SitemapCoreDotxmlRouteImport } from './routes/sitemap-core[.]xml'
 import { Route as SinhalaSubtitleServiceRouteImport } from './routes/sinhala-subtitle-service'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ManageAdminRouteImport } from './routes/manage-admin'
 import { Route as LatestRouteImport } from './routes/latest'
+import { Route as DmcaRouteImport } from './routes/dmca'
+import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as VerifyAdRouteImport } from './routes/VerifyAd'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TvSeriesIndexRouteImport } from './routes/tv-series/index'
@@ -34,6 +39,11 @@ import { Route as ApiAdvertisingRequestRouteImport } from './routes/api.advertis
 import { Route as TvSeriesSlugIndexRouteImport } from './routes/tv-series/$slug/index'
 import { Route as TvSeriesSlugEpRouteImport } from './routes/tv-series/$slug/$ep'
 
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -69,6 +79,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ManageAdminRoute = ManageAdminRouteImport.update({
   id: '/manage-admin',
   path: '/manage-admin',
@@ -77,6 +92,21 @@ const ManageAdminRoute = ManageAdminRouteImport.update({
 const LatestRoute = LatestRouteImport.update({
   id: '/latest',
   path: '/latest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DmcaRoute = DmcaRouteImport.update({
+  id: '/dmca',
+  path: '/dmca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyAdRoute = VerifyAdRouteImport.update({
@@ -158,8 +188,12 @@ const TvSeriesSlugEpRoute = TvSeriesSlugEpRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
+  '/about': typeof AboutRoute
+  '/cookies': typeof CookiesRoute
+  '/dmca': typeof DmcaRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/search': typeof SearchRoute
   '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap-core.xml': typeof SitemapCoreDotxmlRoute
@@ -167,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/sitemap-movies.xml': typeof SitemapMoviesDotxmlRoute
   '/sitemap-series.xml': typeof SitemapSeriesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
@@ -184,8 +219,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
+  '/about': typeof AboutRoute
+  '/cookies': typeof CookiesRoute
+  '/dmca': typeof DmcaRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/search': typeof SearchRoute
   '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap-core.xml': typeof SitemapCoreDotxmlRoute
@@ -193,6 +232,7 @@ export interface FileRoutesByTo {
   '/sitemap-movies.xml': typeof SitemapMoviesDotxmlRoute
   '/sitemap-series.xml': typeof SitemapSeriesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
@@ -211,8 +251,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
+  '/about': typeof AboutRoute
+  '/cookies': typeof CookiesRoute
+  '/dmca': typeof DmcaRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/search': typeof SearchRoute
   '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
   '/sitemap-core.xml': typeof SitemapCoreDotxmlRoute
@@ -220,6 +264,7 @@ export interface FileRoutesById {
   '/sitemap-movies.xml': typeof SitemapMoviesDotxmlRoute
   '/sitemap-series.xml': typeof SitemapSeriesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/support': typeof SupportRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
@@ -239,8 +284,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/VerifyAd'
+    | '/about'
+    | '/cookies'
+    | '/dmca'
     | '/latest'
     | '/manage-admin'
+    | '/privacy-policy'
     | '/search'
     | '/sinhala-subtitle-service'
     | '/sitemap-core.xml'
@@ -248,6 +297,7 @@ export interface FileRouteTypes {
     | '/sitemap-movies.xml'
     | '/sitemap-series.xml'
     | '/sitemap.xml'
+    | '/support'
     | '/api/advertising-request'
     | '/api/download'
     | '/api/download-link'
@@ -265,8 +315,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/VerifyAd'
+    | '/about'
+    | '/cookies'
+    | '/dmca'
     | '/latest'
     | '/manage-admin'
+    | '/privacy-policy'
     | '/search'
     | '/sinhala-subtitle-service'
     | '/sitemap-core.xml'
@@ -274,6 +328,7 @@ export interface FileRouteTypes {
     | '/sitemap-movies.xml'
     | '/sitemap-series.xml'
     | '/sitemap.xml'
+    | '/support'
     | '/api/advertising-request'
     | '/api/download'
     | '/api/download-link'
@@ -291,8 +346,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/VerifyAd'
+    | '/about'
+    | '/cookies'
+    | '/dmca'
     | '/latest'
     | '/manage-admin'
+    | '/privacy-policy'
     | '/search'
     | '/sinhala-subtitle-service'
     | '/sitemap-core.xml'
@@ -300,6 +359,7 @@ export interface FileRouteTypes {
     | '/sitemap-movies.xml'
     | '/sitemap-series.xml'
     | '/sitemap.xml'
+    | '/support'
     | '/api/advertising-request'
     | '/api/download'
     | '/api/download-link'
@@ -318,8 +378,12 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   VerifyAdRoute: typeof VerifyAdRoute
+  AboutRoute: typeof AboutRoute
+  CookiesRoute: typeof CookiesRoute
+  DmcaRoute: typeof DmcaRoute
   LatestRoute: typeof LatestRoute
   ManageAdminRoute: typeof ManageAdminRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   SearchRoute: typeof SearchRoute
   SinhalaSubtitleServiceRoute: typeof SinhalaSubtitleServiceRoute
   SitemapCoreDotxmlRoute: typeof SitemapCoreDotxmlRoute
@@ -327,6 +391,7 @@ export interface RootRouteChildren {
   SitemapMoviesDotxmlRoute: typeof SitemapMoviesDotxmlRoute
   SitemapSeriesDotxmlRoute: typeof SitemapSeriesDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SupportRoute: typeof SupportRoute
   ApiAdvertisingRequestRoute: typeof ApiAdvertisingRequestRoute
   ApiDownloadRoute: typeof ApiDownloadRoute
   ApiDownloadLinkRoute: typeof ApiDownloadLinkRoute
@@ -344,6 +409,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -393,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/manage-admin': {
       id: '/manage-admin'
       path: '/manage-admin'
@@ -405,6 +484,27 @@ declare module '@tanstack/react-router' {
       path: '/latest'
       fullPath: '/latest'
       preLoaderRoute: typeof LatestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dmca': {
+      id: '/dmca'
+      path: '/dmca'
+      fullPath: '/dmca'
+      preLoaderRoute: typeof DmcaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/VerifyAd': {
@@ -518,8 +618,12 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   VerifyAdRoute: VerifyAdRoute,
+  AboutRoute: AboutRoute,
+  CookiesRoute: CookiesRoute,
+  DmcaRoute: DmcaRoute,
   LatestRoute: LatestRoute,
   ManageAdminRoute: ManageAdminRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   SearchRoute: SearchRoute,
   SinhalaSubtitleServiceRoute: SinhalaSubtitleServiceRoute,
   SitemapCoreDotxmlRoute: SitemapCoreDotxmlRoute,
@@ -527,6 +631,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapMoviesDotxmlRoute: SitemapMoviesDotxmlRoute,
   SitemapSeriesDotxmlRoute: SitemapSeriesDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SupportRoute: SupportRoute,
   ApiAdvertisingRequestRoute: ApiAdvertisingRequestRoute,
   ApiDownloadRoute: ApiDownloadRoute,
   ApiDownloadLinkRoute: ApiDownloadLinkRoute,

@@ -6,6 +6,7 @@ import { supabase, type Subtitle } from "@/integrations/supabase/client";
 import { buildGridItems, itemTitle, type GridItem } from "@/lib/subtitles";
 import { Navbar } from "@/components/Navbar";
 import { SubtitleCard } from "@/components/SubtitleCard";
+import { Footer } from "@/components/Footer";
 
 const BASE_URL = "https://pixelpoplk.pages.dev";
 const PAGE_SIZE = 24;
@@ -265,6 +266,7 @@ function TVSeriesPage() {
           </div>
         </section>
       </main>
+      <Footer />
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
-  Search,
   Download,
   Film,
   Tv,
@@ -10,12 +9,10 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Subtitles,
   SlidersHorizontal,
   AlertCircle,
   CheckCircle2,
   Loader2,
-  ShieldAlert,
   ChevronDown,
   Bookmark,
   BookmarkCheck,
@@ -23,6 +20,7 @@ import {
   Star,
   Clock,
   ArrowRight,
+  Search,
 } from "lucide-react";
 import { z } from "zod";
 
@@ -42,7 +40,7 @@ import {
 import { buildBreadcrumbSchema, SITE_URL } from "@/lib/seo";
 import { Navbar } from "@/components/Navbar";
 import { SubtitleCard } from "@/components/SubtitleCard";
-import { DmcaModal } from "@/components/DmcaModal";
+import { Footer } from "@/components/Footer";
 
 const homeSearchSchema = z.object({
   type: z.enum(["all", "movie", "series"]).optional().catch("all"),
@@ -1123,46 +1121,5 @@ function EmptyState() {
       <h3 className="mt-4 text-lg font-semibold">No subtitles found</h3>
       <p className="mt-1 text-sm text-muted-foreground">Try adjusting your search or category filters.</p>
     </div>
-  );
-}
-
-function Footer() {
-  const [dmcaOpen, setDmcaOpen] = useState(false);
-
-  return (
-    <footer className="border-t border-border bg-card/40 mt-14">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row gap-6 items-center justify-between">
-        <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">
-          <div className="w-9 h-9 rounded-xl bg-gradient-primary grid place-items-center shadow-glow">
-            <Subtitles className="w-4.5 h-4.5 text-primary-foreground" />
-          </div>
-          <div>
-            <span className="font-extrabold text-base tracking-tight">
-              Pixel<span className="text-gradient">Pop</span>LK
-            </span>
-            <p className="text-xs text-muted-foreground">
-              © {new Date().getFullYear()} PixelPopLK · Free Sinhala Subtitles
-            </p>
-          </div>
-        </div>
-
-        <nav aria-label="Footer Navigation" className="flex items-center gap-4 sm:gap-6 flex-wrap justify-center text-xs font-medium text-muted-foreground">
-          <Link to="/movies" className="hover:text-primary transition">Movies</Link>
-          <Link to="/tv-series" className="hover:text-primary transition">TV Series</Link>
-          <Link to="/latest" className="hover:text-primary transition">Latest</Link>
-          <Link to="/tools/subtitle-sync" className="hover:text-primary transition">Sync Tool</Link>
-          <Link to="/sinhala-subtitle-service" className="hover:text-primary transition">Subtitle Service</Link>
-          <button
-            type="button"
-            onClick={() => setDmcaOpen(true)}
-            className="inline-flex items-center gap-1 hover:text-primary transition cursor-pointer"
-          >
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>DMCA</span>
-          </button>
-        </nav>
-      </div>
-      <DmcaModal isOpen={dmcaOpen} onClose={() => setDmcaOpen(false)} />
-    </footer>
   );
 }

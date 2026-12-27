@@ -6,6 +6,7 @@ import { supabase, SUBTITLES_TABLE, LIST_SUBTITLE_COLUMNS, type Subtitle } from 
 import { buildGridItems, itemTitle, type GridItem } from "@/lib/subtitles";
 import { Navbar } from "@/components/Navbar";
 import { SubtitleCard } from "@/components/SubtitleCard";
+import { Footer } from "@/components/Footer";
 
 const BASE_URL = "https://pixelpoplk.pages.dev";
 const PAGE_SIZE = 24;
@@ -287,6 +288,7 @@ function MoviesPage() {
           </div>
         </section>
       </main>
+      <Footer />
     </div>
   );
 }
