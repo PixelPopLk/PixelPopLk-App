@@ -79,7 +79,7 @@ async function fetchContentData(id: string): Promise<Subtitle[]> {
 
     const { data: seriesEpisodes, error: episodesError } = await supabase
       .from(SUBTITLES_TABLE)
-      .select(LIST_SUBTITLE_COLUMNS)
+      .select(SAFE_COLUMNS)
       .eq("series_id", seriesRecord.id)
       .order("created_at", { ascending: true })
       .limit(200);
