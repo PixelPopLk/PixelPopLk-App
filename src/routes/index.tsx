@@ -33,6 +33,7 @@ import {
   itemPoster,
   optimizePosterUrl,
   itemTitle,
+  itemRouteId,
   formatDate,
   type GridItem,
 } from "@/lib/subtitles";
@@ -460,7 +461,7 @@ function HomePage() {
       "itemListElement": filtered.slice(0, 20).map((it, idx) => ({
         "@type": "ListItem",
         "position": idx + 1,
-        "url": `${baseUrl}/content/${it.id}`,
+        "url": `${baseUrl}/content/${itemRouteId(it)}`,
         "name": itemTitle(it)
       }))
     };
@@ -482,7 +483,7 @@ function HomePage() {
           query={query}
           setQuery={handleQueryChange}
           searchResults={items.map((it) => ({
-            id: it.id,
+            id: itemRouteId(it),
             title: itemTitle(it),
             type: it.kind === "movie" ? "Movie" : "TV Series",
             posterUrl: itemPoster(it),
@@ -916,7 +917,7 @@ function Hero({
                 {itemPoster(current) ? (
                   <Link
                     to="/content/$id"
-                    params={{ id: String(current.id) }}
+                    params={{ id: itemRouteId(current) }}
                     className="md:hidden block w-28 sm:w-32 aspect-[2/3] mb-5 rounded-xl overflow-hidden border border-white/20 shadow-xl ring-1 ring-white/10"
                   >
                     <img
@@ -975,14 +976,14 @@ function Hero({
                   <div className="mt-6 flex flex-wrap gap-3">
                     <Link
                       to="/content/$id"
-                      params={{ id: String(current.id) }}
+                      params={{ id: itemRouteId(current) }}
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-primary text-primary-foreground font-semibold text-sm shadow-glow hover:opacity-95 hover:-translate-y-0.5 transition cursor-pointer"
                     >
                       <Download className="w-4 h-4" /> {tv ? "View Episodes" : "Get Subtitle"}
                     </Link>
                     <Link
                       to="/content/$id"
-                      params={{ id: String(current.id) }}
+                      params={{ id: itemRouteId(current) }}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/25 bg-white/10 text-white backdrop-blur-md text-sm font-medium hover:bg-white/20 transition cursor-pointer"
                     >
                       Details
@@ -993,7 +994,7 @@ function Hero({
                 {itemPoster(current) && (
                   <Link
                     to="/content/$id"
-                    params={{ id: String(current.id) }}
+                    params={{ id: itemRouteId(current) }}
                     className="hidden md:block shrink-0 w-48 lg:w-56 aspect-[2/3] rounded-2xl overflow-hidden border border-white/20 shadow-2xl ring-1 ring-white/10 hover:scale-[1.03] transition-transform duration-300"
                   >
                     <img
@@ -1273,7 +1274,7 @@ function SubtitleCard({
     >
       <Link
         to="/content/$id"
-        params={{ id: String(item.id) }}
+        params={{ id: itemRouteId(item) }}
         onClick={() => onItemOpen(String(item.id))}
         className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border/80 hover:border-primary/50 transition-all duration-300 shadow-card hover:shadow-glow hover:-translate-y-1 w-full cursor-pointer"
       >
