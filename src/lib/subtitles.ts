@@ -38,7 +38,7 @@ export type GridItem =
   | {
       kind: "series";
       key: string;
-      id: Subtitle["id"]; // stable representative id used for the series landing URL
+      id: Subtitle["id"]; // canonical episode ID or collision-safe series slug
       showName: string;
       poster: string;
       latestDate: string;
@@ -87,10 +87,13 @@ export function buildGridItems(subs: Subtitle[]): GridItem[] {
     const latest = [...eps].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0];
     const canonical = sorted.find((e) => e.season === 1 && e.episode === 1) ?? sorted[0];
     const showName = cleanShowName(parseTitle(latest.title).showName);
+    // Compact catalogue RPC rows carry the series slug. Use it as the route
+    // identifier because series.id and subtitles.id are separate ID spaces.
+    const seriesSlug = eps.find((episode) => episode.series_slug?.trim())?.series_slug;
     return {
       kind: "series",
       key: `series:${key}`,
-      id: canonical.id,
+      id: seriesSlug || canonical.id,
       showName,
       poster: latest.image_url,
       latestDate: latest.created_at,
