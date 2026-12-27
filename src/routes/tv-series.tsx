@@ -5,6 +5,7 @@ import { supabase, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
+  itemRouteId,
   itemPoster,
   optimizePosterUrl,
   itemDate,
@@ -135,7 +136,7 @@ function TVSeriesPage() {
     "itemListElement": filteredSeries.slice(0, 24).map((it, idx) => ({
       "@type": "ListItem",
       "position": idx + 1,
-      "url": `${BASE_URL}/content/${it.id}`,
+      "url": `${BASE_URL}/content/${itemRouteId(it)}`,
       "name": `${itemTitle(it)} Sinhala Subtitles`,
     })),
   };
@@ -326,7 +327,7 @@ function SeriesCard({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
   return (
     <Link
       to="/content/$id"
-      params={{ id: String(item.id) }}
+      params={{ id: itemRouteId(item) }}
       className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border/80 hover:border-primary/50 transition-all duration-300 shadow-card hover:shadow-glow hover:-translate-y-1 w-full cursor-pointer"
       title={`${title} Sinhala Subtitles All Seasons`}
     >
