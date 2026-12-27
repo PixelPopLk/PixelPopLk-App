@@ -4,6 +4,7 @@ import { supabase, type Subtitle } from "@/integrations/supabase/client";
 import {
   buildGridItems,
   itemTitle,
+  itemRouteId,
   itemPoster,
   optimizePosterUrl,
   itemDate,
@@ -79,7 +80,7 @@ function LatestPage() {
     "itemListElement": items.slice(0, 24).map((it, idx) => ({
       "@type": "ListItem",
       "position": idx + 1,
-      "url": `${BASE_URL}/content/${it.id}`,
+      "url": `${BASE_URL}/content/${itemRouteId(it)}`,
       "name": `${itemTitle(it)} Sinhala Subtitle`,
     })),
   };
@@ -177,7 +178,7 @@ function LatestCard({ item }: { item: GridItem }) {
   return (
     <Link
       to="/content/$id"
-      params={{ id: String(item.id) }}
+      params={{ id: itemRouteId(item) }}
       className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border hover:border-primary/40 transition shadow-card hover:shadow-glow w-full cursor-pointer"
       title={`Download ${title} Sinhala Subtitle`}
     >
