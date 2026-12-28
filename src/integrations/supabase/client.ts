@@ -50,7 +50,8 @@ export const SAFE_SUBTITLE_COLUMNS =
 export const LIST_SUBTITLE_COLUMNS =
   "id, created_at, updated_at, title, image_url, genre, rating, year, season, episode, download_count, has_telegram";
 
-// 🟢 Download analytics — logs one event + bumps direct vs telegram counters via atomic RPC
+// 🟢 Download analytics — route through the server because the database
+// intentionally grants log_subtitle_download only to service_role.
 export function logDownload(
   subtitleId: number | string | null | undefined,
   variant: string = "direct",
@@ -58,16 +59,25 @@ export function logDownload(
   if (subtitleId == null) return;
   const idNum =
     typeof subtitleId === "number" ? subtitleId : Number(subtitleId);
-  if (Number.isNaN(idNum)) return;
+  if (!Number.isInteger(idNum) || idNum < 1) return;
 
   const normalizedVariant = variant === "telegram" ? "telegram" : "direct";
 
-  supabase
-    .rpc("log_subtitle_download", {
-      p_subtitle_id: idNum,
-      p_variant: normalizedVariant,
+  void fetch("/api/log-download", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    keepalive: true,
+    body: JSON.stringify({
+      subtitleId: idNum,
+      variant: normalizedVariant,
+    }),
+  })
+    .then((response) => {
+      if (!response.ok) {
+        console.warn("logDownload failed:", response.status);
+      }
     })
-    .then(({ error }) => {
-      if (error) console.warn("logDownload failed:", error.message);
+    .catch((error) => {
+      console.warn("logDownload request failed:", error);
     });
 }
