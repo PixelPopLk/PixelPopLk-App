@@ -97,15 +97,23 @@ export const Route = createFileRoute("/api/download")({
             return new Response("Download link not found.", { status: 404 });
           }
 
-          // Log download server-side (non-blocking best-effort)
-          void fetch(`${SUPABASE_URL}/rest/v1/rpc/log_subtitle_download`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-              p_subtitle_id: subtitleId,
-              p_variant: variant,
-            }),
-          }).catch(() => {});
+          // Log download server-side before returning the 302 so Cloudflare Workers does not cancel the request
+          try {
+            const logRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/log_subtitle_download`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                p_subtitle_id: subtitleId,
+                p_variant: variant,
+              }),
+              signal: AbortSignal.timeout(2500),
+            });
+            if (!logRes.ok) {
+              console.warn("log_subtitle_download failed:", logRes.status);
+            }
+          } catch (logErr) {
+            console.warn("log_subtitle_download error:", logErr);
+          }
 
           let destination = rawLink;
           if (variant === "direct") {
