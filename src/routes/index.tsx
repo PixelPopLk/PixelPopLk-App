@@ -302,12 +302,13 @@ function HomePage() {
   );
 
   useEffect(() => {
+    setSlide((s) => (featured.length === 0 || s >= featured.length ? 0 : s));
     if (featured.length < 2) return;
     let t: ReturnType<typeof setInterval> | null = null;
     const startTimer = () => {
       if (t) clearInterval(t);
       t = setInterval(() => {
-        if (!document.hidden) setSlide((s) => (s + 1) % featured.length);
+        if (!document.hidden) setSlide((s) => ((s >= featured.length ? 0 : s) + 1) % featured.length);
       }, 6000);
     };
     const handleVisibility = () => {
@@ -773,10 +774,12 @@ function Hero({
     );
   }
 
-  const current = featured[slide];
+  const safeSlide = slide >= 0 && slide < featured.length ? slide : 0;
+  const current = featured[safeSlide];
+  if (!current) return null;
   const tv = current.kind === "series";
-  const next = () => setSlide((s) => (s + 1) % featured.length);
-  const prev = () => setSlide((s) => (s - 1 + featured.length) % featured.length);
+  const next = () => setSlide((s) => ((s >= featured.length ? 0 : s) + 1) % featured.length);
+  const prev = () => setSlide((s) => ((s >= featured.length ? 0 : s) - 1 + featured.length) % featured.length);
   const heroRating = getItemRating(current);
   const heroYear = getItemYear(current);
   const heroGenres = itemGenres(current).slice(0, 3);
@@ -794,7 +797,7 @@ function Hero({
           </h1>
           {featured.length > 1 && (
             <span className="text-xs font-medium text-muted-foreground tabular-nums">
-              {slide + 1} / {featured.length}
+              {safeSlide + 1} / {featured.length}
             </span>
           )}
         </div>
@@ -805,8 +808,8 @@ function Hero({
               src={optimizePosterUrl(itemPoster(current), 780)}
               alt=""
               aria-hidden="true"
-              loading={slide === 0 ? "eager" : "lazy"}
-              fetchPriority={slide === 0 ? "high" : "low"}
+              loading={safeSlide === 0 ? "eager" : "lazy"}
+              fetchPriority={safeSlide === 0 ? "high" : "low"}
               decoding="async"
               className="absolute inset-0 w-full h-full min-h-full object-cover object-center scale-105 blur-md opacity-90 sm:scale-110 sm:blur-xl sm:opacity-70"
               onError={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = "0")}
@@ -825,8 +828,8 @@ function Hero({
                       alt={itemTitle(current)}
                       width={300}
                       height={450}
-                      loading={slide === 0 ? "eager" : "lazy"}
-                      fetchPriority={slide === 0 ? "high" : "low"}
+                      loading={safeSlide === 0 ? "eager" : "lazy"}
+                      fetchPriority={safeSlide === 0 ? "high" : "low"}
                       decoding="async"
                       className="w-full h-full object-cover"
                     />
@@ -898,8 +901,8 @@ function Hero({
                   <img
                     src={optimizePosterUrl(itemPoster(current), 500)}
                     alt={itemTitle(current)}
-                    loading={slide === 0 ? "eager" : "lazy"}
-                    fetchPriority={slide === 0 ? "high" : "low"}
+                    loading={safeSlide === 0 ? "eager" : "lazy"}
+                    fetchPriority={safeSlide === 0 ? "high" : "low"}
                     decoding="async"
                     className="w-full h-full object-cover"
                   />
@@ -935,7 +938,7 @@ function Hero({
                     onClick={() => setSlide(i)}
                     aria-label={`Slide ${i + 1}`}
                     className={`h-2 rounded-full transition-all cursor-pointer ${
-                      i === slide ? "w-7 bg-primary" : "w-2 bg-white/40 hover:bg-white/70"
+                      i === safeSlide ? "w-7 bg-primary" : "w-2 bg-white/40 hover:bg-white/70"
                     }`}
                   />
                 ))}

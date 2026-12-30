@@ -379,6 +379,117 @@ function CSVUploader({ refetch }: CSVUploaderProps) {
           throw new Error('No valid records containing both "title" and "download_link" were found.');
         }
 
+        // Resolve or create public.series rows for TV episode records so
+        // series_id, episode_code, and semantic slugs work immediately.
+        const seriesCache = new Map<string, { id: number; slug: string }>();
+        const { data: existingSeriesRows, error: seriesFetchErr } = await supabase
+          .from(SERIES_TABLE)
+          .select("id, slug, series_key, title");
+        if (seriesFetchErr) throw seriesFetchErr;
+
+        for (const s of existingSeriesRows ?? []) {
+          const key = String(s.series_key ?? "").trim().toLowerCase();
+          if (key) seriesCache.set(key, { id: s.id, slug: s.slug });
+          const titleKey = String(s.title ?? "").trim().toLowerCase();
+          if (titleKey && !seriesCache.has(titleKey)) {
+            seriesCache.set(titleKey, { id: s.id, slug: s.slug });
+          }
+        }
+
+        for (const obj of parsedData) {
+          const parsed = parseTitle(String(obj.title ?? ""));
+          const hasExplicitSE =
+            obj.season != null &&
+            obj.episode != null &&
+            !Number.isNaN(Number(obj.season)) &&
+            !Number.isNaN(Number(obj.episode));
+          const seasonNum = hasExplicitSE ? Number(obj.season) : parsed.episode?.season ?? null;
+          const episodeNum = hasExplicitSE ? Number(obj.episode) : parsed.episode?.episode ?? null;
+
+          const isEpisodeRow =
+            seasonNum != null &&
+            episodeNum != null &&
+            Number.isInteger(seasonNum) &&
+            Number.isInteger(episodeNum) &&
+            seasonNum > 0 &&
+            episodeNum > 0;
+
+          if (!isEpisodeRow) continue;
+
+          obj.season = seasonNum;
+          obj.episode = episodeNum;
+          if (!obj.episode_code) {
+            obj.episode_code = `s${String(seasonNum).padStart(2, "0")}e${String(episodeNum).padStart(2, "0")}`;
+          }
+          if (!obj.episode_title && parsed.episode?.episodeTitle) {
+            obj.episode_title = parsed.episode.episodeTitle;
+          }
+
+          if (obj.series_id != null && Number.isInteger(Number(obj.series_id)) && Number(obj.series_id) > 0) {
+            obj.series_id = Number(obj.series_id);
+            continue;
+          }
+
+          const showClean = cleanShowName(parsed.showName || String(obj.title));
+          const seriesKey = showClean.toLowerCase();
+          const seriesKeyNoYear = showClean.replace(/\s*\(\d{4}\)\s*$/, "").trim().toLowerCase();
+          if (!seriesKey) continue;
+
+          let matched = seriesCache.get(seriesKey) ?? seriesCache.get(seriesKeyNoYear);
+
+          if (!matched) {
+            const yearNum =
+              typeof obj.year === "number" && !Number.isNaN(obj.year) ? obj.year : null;
+            const proposedSlug = slugifyTitle(showClean, yearNum);
+
+            // Check by slug before inserting to avoid duplicate slug collisions
+            const { data: bySlug } = await supabase
+              .from(SERIES_TABLE)
+              .select("id, slug")
+              .eq("slug", proposedSlug)
+              .maybeSingle();
+
+            if (bySlug) {
+              matched = { id: bySlug.id, slug: bySlug.slug };
+            } else {
+              const { data: createdSeries, error: createErr } = await supabase
+                .from(SERIES_TABLE)
+                .insert({
+                  slug: proposedSlug,
+                  title: showClean,
+                  series_key: seriesKey,
+                  year: yearNum,
+                  poster_url: obj.image_url || null,
+                  genre: obj.genre || null,
+                  rating: typeof obj.rating === "number" && !Number.isNaN(obj.rating) ? obj.rating : null,
+                  overview: obj.description || `${showClean} TV Series Sinhala Subtitles.`,
+                })
+                .select("id, slug")
+                .single();
+
+              if (createErr) {
+                // Handle concurrent creation race by re-reading series_key
+                const { data: retrySeries, error: retryErr } = await supabase
+                  .from(SERIES_TABLE)
+                  .select("id, slug")
+                  .eq("series_key", seriesKey)
+                  .maybeSingle();
+                if (retryErr || !retrySeries) {
+                  throw new Error(`Series creation failed for "${showClean}": ${createErr.message}`);
+                }
+                matched = { id: retrySeries.id, slug: retrySeries.slug };
+              } else {
+                matched = { id: createdSeries.id, slug: createdSeries.slug };
+              }
+            }
+
+            seriesCache.set(seriesKey, matched);
+            if (seriesKeyNoYear) seriesCache.set(seriesKeyNoYear, matched);
+          }
+
+          obj.series_id = matched.id;
+        }
+
         setMessage(`Uploading ${parsedData.length} records to Database...`);
 
         const { error } = await supabase.from(SUBTITLES_TABLE).insert(parsedData);
