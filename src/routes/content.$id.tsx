@@ -70,23 +70,61 @@ async function fetchContentData(id: string): Promise<Subtitle[]> {
 
     const { data: seriesRecord, error: seriesError } = await supabase
       .from("series")
-      .select("id")
+      .select("id, title, series_key")
       .eq("slug", slug)
       .maybeSingle();
 
     if (seriesError) throw seriesError;
     if (!seriesRecord) throw notFound();
 
-    const { data: seriesEpisodes, error: episodesError } = await supabase
+    const { data: linkedEpisodes, error: linkedEpisodesError } = await supabase
       .from(SUBTITLES_TABLE)
       .select(SAFE_COLUMNS)
       .eq("series_id", seriesRecord.id)
       .order("created_at", { ascending: true })
       .limit(200);
 
-    if (episodesError) throw episodesError;
-    if (!seriesEpisodes?.length) throw notFound();
-    return seriesEpisodes as Subtitle[];
+    if (linkedEpisodesError) throw linkedEpisodesError;
+
+    // Always include title-matched episodes as well: new/admin-imported rows
+    // may have NULL series_id even when older episodes are already linked.
+    const seriesKey = String(seriesRecord.series_key ?? "").trim().toLowerCase();
+    const titlePrefix = String(seriesRecord.title ?? "").trim();
+    if (!seriesKey || !titlePrefix) throw notFound();
+
+    const { data: titleMatchedEpisodes, error: titleMatchError } = await supabase
+      .from(SUBTITLES_TABLE)
+      .select(SAFE_COLUMNS)
+      .ilike("title", `${titlePrefix}%`)
+      .order("created_at", { ascending: true })
+      .limit(200);
+
+    if (titleMatchError) throw titleMatchError;
+
+    const matchingEpisodes = (titleMatchedEpisodes ?? []).filter(
+      (episode) =>
+        parseTitle(episode.title ?? "").showName.trim().toLowerCase() ===
+        seriesKey,
+    );
+
+    const mergedEpisodes = new Map<string, Subtitle>();
+    for (const episode of linkedEpisodes ?? []) {
+      mergedEpisodes.set(String(episode.id), episode as Subtitle);
+    }
+    for (const episode of matchingEpisodes) {
+      mergedEpisodes.set(String(episode.id), episode as Subtitle);
+    }
+
+    const allSeriesEpisodes = Array.from(mergedEpisodes.values()).sort(
+      (a, b) =>
+        Number(a.season ?? 0) - Number(b.season ?? 0) ||
+        Number(a.episode ?? 0) - Number(b.episode ?? 0) ||
+        new Date(a.created_at ?? 0).getTime() -
+          new Date(b.created_at ?? 0).getTime(),
+    );
+
+    if (!allSeriesEpisodes.length) throw notFound();
+    return allSeriesEpisodes;
   }
 
   // Accept only plain positive decimal IDs. Number() alone also accepts

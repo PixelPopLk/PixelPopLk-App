@@ -110,13 +110,70 @@ async function fetchEpisodeData(id: string): Promise<EpisodePageData> {
   if (navigationError) throw navigationError;
 
   const navigation = (navigationData ?? {}) as EpisodeNavigation;
-  if (!navigation.series_id) throw notFound();
+  if (navigation.series_id) {
+    return {
+      episode: targetItem,
+      seriesId: navigation.series_id,
+      previousEpisodeId: navigation.previous_episode_id ?? null,
+      nextEpisodeId: navigation.next_episode_id ?? null,
+    };
+  }
+
+  // Older/newly imported subtitle rows may not yet have series_id populated.
+  // Resolve the existing series by its stable title key without writing data.
+  const showName = parsed.showName.trim().toLowerCase();
+  if (!showName) throw notFound();
+
+  const { data: seriesRecord, error: seriesError } = await supabase
+    .from("series")
+    .select("id, series_key")
+    .eq("series_key", showName)
+    .maybeSingle();
+
+  if (seriesError) throw seriesError;
+  if (!seriesRecord) throw notFound();
+
+  const safeShowPrefix = parsed.showName.replace(/[%_\\]/g, "\\$&");
+  const { data: siblingRows, error: siblingsError } = await supabase
+    .from(SUBTITLES_TABLE)
+    .select("id, title, season, episode")
+    .ilike("title", safeShowPrefix + "%");
+
+  if (siblingsError) throw siblingsError;
+
+  const matchingSiblingRows = (siblingRows ?? []).filter(
+    (row) =>
+      parseTitle(row.title ?? "").showName.trim().toLowerCase() === showName,
+  );
+
+  const episodeRows = [
+    ...matchingSiblingRows,
+    {
+      id: targetItem.id,
+      season: targetItem.season ?? parsed.episode?.season,
+      episode: targetItem.episode ?? parsed.episode?.episode,
+    },
+  ];
+  const uniqueEpisodes = Array.from(
+    new Map(episodeRows.map((row) => [String(row.id), row])).values(),
+  ).sort(
+    (a, b) =>
+      Number(a.season ?? 0) - Number(b.season ?? 0) ||
+      Number(a.episode ?? 0) - Number(b.episode ?? 0),
+  );
+  const currentIndex = uniqueEpisodes.findIndex(
+    (row) => String(row.id) === String(targetItem!.id),
+  );
 
   return {
     episode: targetItem,
-    seriesId: navigation.series_id,
-    previousEpisodeId: navigation.previous_episode_id ?? null,
-    nextEpisodeId: navigation.next_episode_id ?? null,
+    seriesId: seriesRecord.id,
+    previousEpisodeId:
+      currentIndex > 0 ? uniqueEpisodes[currentIndex - 1].id : null,
+    nextEpisodeId:
+      currentIndex >= 0 && currentIndex < uniqueEpisodes.length - 1
+        ? uniqueEpisodes[currentIndex + 1].id
+        : null,
   };
 }
 

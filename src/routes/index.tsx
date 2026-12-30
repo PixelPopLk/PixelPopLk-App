@@ -25,6 +25,7 @@ import {
 import { z } from "zod";
 
 import { supabase, type Subtitle } from "@/integrations/supabase/client";
+import { parseTitle } from "@/lib/subtitles";
 import { transliterateSinhalaToEng } from "@/lib/fuzzySearch";
 import {
   buildGridItems,
@@ -95,7 +96,113 @@ async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>):
       throw new Error(`Homepage catalogue query failed: ${error.message}`);
     }
 
-    const rows = (data ?? []) as Subtitle[];
+    let rows = (data ?? []) as Subtitle[];
+
+    // The homepage RPC aggregates episodes only through subtitles.series_id.
+    // Admin-imported episodes can have NULL series_id, so include those rows
+    // in their existing series cards using read-only title/series-key matching.
+    if ((search.type ?? "all") !== "movie") {
+      const { data: unlinkedEpisodes, error: unlinkedError } = await supabase
+        .from("subtitles")
+        .select("id, created_at, updated_at, title, image_url, genre, rating, year, season, episode, download_count, has_telegram")
+        .is("series_id", null)
+        .not("season", "is", null)
+        .not("episode", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(500);
+
+      if (unlinkedError) throw unlinkedError;
+
+      const episodeGroups = new Map<string, Subtitle[]>();
+      for (const episode of (unlinkedEpisodes ?? []) as Subtitle[]) {
+        const showName = parseTitle(episode.title ?? "").showName.trim();
+        const key = showName.toLowerCase();
+        if (!key) continue;
+        const group = episodeGroups.get(key) ?? [];
+        group.push(episode);
+        episodeGroups.set(key, group);
+      }
+
+      if (episodeGroups.size) {
+        const { data: seriesRows, error: seriesError } = await supabase
+          .from("series")
+          .select("id, slug, title, series_key, poster_url, genre, rating, year, overview, updated_at")
+          .in("series_key", Array.from(episodeGroups.keys()));
+
+        if (seriesError) throw seriesError;
+
+        const cardsBySlug = new Map(
+          rows
+            .filter((row) => row.series_slug || row.slug)
+            .map((row) => [String(row.series_slug ?? row.slug), row]),
+        );
+
+        for (const series of seriesRows ?? []) {
+          const key = String(series.series_key ?? "").trim().toLowerCase();
+          const episodes = episodeGroups.get(key);
+          if (!episodes?.length) continue;
+
+          const matchesQuery = !hasSpecificSearch || !candidate ||
+            String(series.title ?? "").toLowerCase().includes(candidate.toLowerCase()) ||
+            String(series.genre ?? "").toLowerCase().includes(candidate.toLowerCase());
+          const matchesGenre = !search.genre ||
+            String(series.genre ?? "").toLowerCase().includes(search.genre.toLowerCase());
+          const matchesYear = !year ||
+            (year === "Older"
+              ? series.year != null && Number(series.year) <= 2022
+              : String(series.year ?? "") === year);
+          const matchesRating = rating == null ||
+            (series.rating != null && Number(series.rating) >= rating);
+          if (!matchesQuery || !matchesGenre || !matchesYear || !matchesRating) continue;
+
+          const latestEpisode = episodes.reduce((latest, episode) =>
+            new Date(episode.created_at) > new Date(latest.created_at) ? episode : latest,
+          );
+          const slug = String(series.slug);
+          const existingCard = cardsBySlug.get(slug);
+
+          if (existingCard) {
+            const latestDate = new Date(latestEpisode.created_at) > new Date(existingCard.created_at)
+              ? latestEpisode.created_at
+              : existingCard.created_at;
+            const updatedCard = {
+              ...existingCard,
+              created_at: latestDate,
+              episode_count: Number(existingCard.episode_count ?? 0) + episodes.length,
+              season_count: Math.max(
+                Number(existingCard.season_count ?? 0),
+                new Set(episodes.map((episode) => Number(episode.season))).size,
+              ),
+            };
+            rows = rows.map((row) => row === existingCard ? updatedCard : row);
+            cardsBySlug.set(slug, updatedCard);
+          } else {
+            const card = {
+              id: series.id,
+              slug,
+              series_slug: slug,
+              created_at: latestEpisode.created_at,
+              updated_at: series.updated_at,
+              title: series.title,
+              image_url: series.poster_url,
+              genre: series.genre,
+              description: String(series.overview ?? "").slice(0, 240),
+              rating: series.rating,
+              year: series.year,
+              season: "1",
+              episode: "1",
+              download_count: episodes.reduce((sum, episode) => sum + Number(episode.download_count ?? 0), 0),
+              episode_count: episodes.length,
+              season_count: new Set(episodes.map((episode) => Number(episode.season))).size,
+              has_telegram: episodes.some((episode) => Boolean(episode.has_telegram)),
+            } as Subtitle;
+            rows.push(card);
+            cardsBySlug.set(slug, card);
+          }
+        }
+      }
+    }
+
     if (rows.length > 0 || candidate === queryCandidates[queryCandidates.length - 1]) {
       return rows;
     }
@@ -110,7 +217,8 @@ export const Route = createFileRoute("/")({
   // downloading the entire catalogue for every URL change.
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => fetchHomepageSubtitles(deps),
-  staleTime: 60 * 60 * 1000,
+  // Keep the homepage catalogue fresh after an admin adds new episodes.
+  staleTime: 30 * 1000,
   head: ({ match }) => {
     const search = match.search;
     const hasFilterParams = Boolean(
