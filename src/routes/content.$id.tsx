@@ -70,23 +70,44 @@ async function fetchContentData(id: string): Promise<Subtitle[]> {
 
     const { data: seriesRecord, error: seriesError } = await supabase
       .from("series")
-      .select("id")
+      .select("id, title, series_key")
       .eq("slug", slug)
       .maybeSingle();
 
     if (seriesError) throw seriesError;
     if (!seriesRecord) throw notFound();
 
-    const { data: seriesEpisodes, error: episodesError } = await supabase
+    const { data: linkedEpisodes, error: linkedEpisodesError } = await supabase
       .from(SUBTITLES_TABLE)
       .select(SAFE_COLUMNS)
       .eq("series_id", seriesRecord.id)
       .order("created_at", { ascending: true })
       .limit(200);
 
-    if (episodesError) throw episodesError;
-    if (!seriesEpisodes?.length) throw notFound();
-    return seriesEpisodes as Subtitle[];
+    if (linkedEpisodesError) throw linkedEpisodesError;
+    if (linkedEpisodes?.length) return linkedEpisodes as Subtitle[];
+
+    // Read-only fallback for episode rows that have not been linked to series_id.
+    const seriesKey = String(seriesRecord.series_key ?? "").trim().toLowerCase();
+    const titlePrefix = String(seriesRecord.title ?? "").trim();
+    if (!seriesKey || !titlePrefix) throw notFound();
+
+    const { data: titleMatchedEpisodes, error: titleMatchError } = await supabase
+      .from(SUBTITLES_TABLE)
+      .select(SAFE_COLUMNS)
+      .ilike("title", `${titlePrefix}%`)
+      .order("created_at", { ascending: true })
+      .limit(200);
+
+    if (titleMatchError) throw titleMatchError;
+
+    const matchingEpisodes = (titleMatchedEpisodes ?? []).filter(
+      (episode) =>
+        parseTitle(episode.title ?? "").showName.trim().toLowerCase() ===
+        seriesKey,
+    );
+    if (!matchingEpisodes.length) throw notFound();
+    return matchingEpisodes as Subtitle[];
   }
 
   // Accept only plain positive decimal IDs. Number() alone also accepts
