@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
+import { ChristmasSnowfall } from "../components/ChristmasSnowfall";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
 const CLICK_AD_COOLDOWN_MS = 20_000;
@@ -498,6 +499,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <PwaInstallPrompt />
       <Outlet />
+      {!isAdminPage && <ChristmasSnowfall />}
       {gateActive && (
         <div
           className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center overflow-y-auto bg-background/95 px-4 py-8 backdrop-blur-sm"
