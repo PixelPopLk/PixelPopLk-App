@@ -142,14 +142,14 @@ async function fetchHomepageSubtitles(search: z.infer<typeof homeSearchSchema>):
           const episodes = episodeGroups.get(key);
           if (!episodes?.length) continue;
 
-          const matchesQuery = !queryText ||
-            String(series.title ?? "").toLowerCase().includes(queryText.toLowerCase()) ||
-            String(series.genre ?? "").toLowerCase().includes(queryText.toLowerCase());
+          const matchesQuery = !hasSpecificSearch || !candidate ||
+            String(series.title ?? "").toLowerCase().includes(candidate.toLowerCase()) ||
+            String(series.genre ?? "").toLowerCase().includes(candidate.toLowerCase());
           const matchesGenre = !search.genre ||
             String(series.genre ?? "").toLowerCase().includes(search.genre.toLowerCase());
           const matchesYear = !year ||
             (year === "Older"
-              ? Number(series.year) <= 2022
+              ? series.year != null && Number(series.year) <= 2022
               : String(series.year ?? "") === year);
           const matchesRating = rating == null ||
             (series.rating != null && Number(series.rating) >= rating);
