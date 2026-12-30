@@ -137,7 +137,7 @@ async function fetchEpisodeData(id: string): Promise<EpisodePageData> {
   const { data: siblingRows, error: siblingsError } = await supabase
     .from(SUBTITLES_TABLE)
     .select("id, title, season, episode")
-    .ilike("title", \`${safeShowPrefix}%\`);
+    .ilike("title", safeShowPrefix + "%");
 
   if (siblingsError) throw siblingsError;
 
