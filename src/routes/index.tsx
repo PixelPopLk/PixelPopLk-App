@@ -16,7 +16,6 @@ import {
   ChevronDown,
   Bookmark,
   BookmarkCheck,
-  History,
   Star,
   Clock,
   ArrowRight,
@@ -173,8 +172,6 @@ type RatingFilter = "All" | "8.0+" | "7.0+" | "6.0+";
 type SortFilter = "latest" | "alpha";
 
 const SAVED_SUBTITLES_KEY = "pixelpoplk_saved_subtitles";
-const RECENT_SUBTITLES_KEY = "pixelpoplk_recent_subtitles";
-const MAX_RECENT_ITEMS = 12;
 
 function readStoredIds(key: string): string[] {
   try {
@@ -226,7 +223,6 @@ function HomePage() {
   });
   const [sortFilter, setSortFilter] = useState<SortFilter>("latest");
   const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [recentIds, setRecentIds] = useState<string[]>([]);
 
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [requestTitle, setRequestTitle] = useState("");
@@ -264,21 +260,12 @@ function HomePage() {
 
   useEffect(() => {
     setSavedIds(readStoredIds(SAVED_SUBTITLES_KEY));
-    setRecentIds(readStoredIds(RECENT_SUBTITLES_KEY));
   }, []);
 
   const toggleSaved = (id: string) => {
     setSavedIds((current) => {
       const next = current.includes(id) ? current.filter((savedId) => savedId !== id) : [id, ...current];
       localStorage.setItem(SAVED_SUBTITLES_KEY, JSON.stringify(next));
-      return next;
-    });
-  };
-
-  const recordRecent = (id: string) => {
-    setRecentIds((current) => {
-      const next = [id, ...current.filter((recentId) => recentId !== id)].slice(0, MAX_RECENT_ITEMS);
-      localStorage.setItem(RECENT_SUBTITLES_KEY, JSON.stringify(next));
       return next;
     });
   };
@@ -292,13 +279,6 @@ function HomePage() {
         .map((id) => items.find((item) => String(item.id) === id))
         .filter((item): item is GridItem => Boolean(item)),
     [items, savedIds],
-  );
-  const recentItems = useMemo(
-    () =>
-      recentIds
-        .map((id) => items.find((item) => String(item.id) === id))
-        .filter((item): item is GridItem => Boolean(item)),
-    [items, recentIds],
   );
 
   useEffect(() => {
@@ -438,7 +418,7 @@ function HomePage() {
       <main>
         <Hero featured={featured} slide={slide} setSlide={setSlide} />
 
-        {(savedItems.length > 0 || recentItems.length > 0) && (
+        {savedItems.length > 0 && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8" aria-label="Your subtitle library">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/15 grid place-items-center text-primary">
@@ -446,36 +426,22 @@ function HomePage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold tracking-tight">Your Library</h2>
-                <p className="text-xs text-muted-foreground">Saved and recently viewed subtitles stay on this device.</p>
+                <p className="text-xs text-muted-foreground">Saved subtitles stay on this device.</p>
               </div>
             </div>
-            {savedItems.length > 0 && (
-              <Row
-                title="Saved for later"
-                icon={<BookmarkCheck className="w-4 h-4" />}
-                items={savedItems}
-                resetKey={`saved-${savedIds.join("|")}`}
-                savedIds={savedIds}
-                onToggleSaved={toggleSaved}
-                onItemOpen={recordRecent}
-              />
-            )}
-            {recentItems.length > 0 && (
-              <Row
-                title="Recently viewed"
-                icon={<History className="w-4 h-4" />}
-                items={recentItems}
-                resetKey={`recent-${recentIds.join("|")}`}
-                savedIds={savedIds}
-                onToggleSaved={toggleSaved}
-                onItemOpen={recordRecent}
-              />
-            )}
+            <Row
+              title="Saved for later"
+              icon={<BookmarkCheck className="w-4 h-4" />}
+              items={savedItems}
+              resetKey={`saved-${savedIds.join("|")}`}
+              savedIds={savedIds}
+              onToggleSaved={toggleSaved}
+            />
           </section>
         )}
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-          <div className="rounded-3xl border border-border/80 bg-card/70 backdrop-blur-md p-4 sm:p-5 shadow-card">
+          <div className="rounded-3xl border border-border/80 bg-card/95 p-4 sm:p-5 shadow-card">
             <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -569,7 +535,6 @@ function HomePage() {
                 resetKey={rowResetKey}
                 savedIds={savedIds}
                 onToggleSaved={toggleSaved}
-                onItemOpen={recordRecent}
               />
             </div>
           ) : (
@@ -583,7 +548,6 @@ function HomePage() {
                   resetKey={rowResetKey}
                   savedIds={savedIds}
                   onToggleSaved={toggleSaved}
-                  onItemOpen={recordRecent}
                 />
               )}
               {type !== "movie" && (
@@ -595,7 +559,6 @@ function HomePage() {
                   resetKey={rowResetKey}
                   savedIds={savedIds}
                   onToggleSaved={toggleSaved}
-                  onItemOpen={recordRecent}
                 />
               )}
             </div>
@@ -811,7 +774,7 @@ function Hero({
               loading={safeSlide === 0 ? "eager" : "lazy"}
               fetchPriority={safeSlide === 0 ? "high" : "low"}
               decoding="async"
-              className="absolute inset-0 w-full h-full min-h-full object-cover object-center scale-105 blur-md opacity-90 sm:scale-110 sm:blur-xl sm:opacity-70"
+              className="absolute inset-0 w-full h-full min-h-full object-cover object-center scale-105 blur-md opacity-90 sm:scale-110 sm:blur-lg sm:opacity-70 will-change-transform"
               onError={(e) => ((e.currentTarget as HTMLImageElement).style.opacity = "0")}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/15 via-zinc-950/40 to-zinc-950/85 sm:bg-gradient-to-r sm:from-zinc-950/90 sm:via-zinc-950/65 sm:to-zinc-950/30" />
@@ -1027,7 +990,6 @@ function Row({
   resetKey,
   savedIds,
   onToggleSaved,
-  onItemOpen,
   viewAllType,
 }: {
   title: string;
@@ -1037,7 +999,6 @@ function Row({
   resetKey: string;
   savedIds: string[];
   onToggleSaved: (id: string) => void;
-  onItemOpen: (id: string) => void;
 }) {
   const [visibleCount, setVisibleCount] = useState(ROW_PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -1093,7 +1054,6 @@ function Row({
               index={i}
               isSaved={savedIds.includes(String(it.id))}
               onToggleSaved={onToggleSaved}
-              onItemOpen={onItemOpen}
             />
           </div>
         ))}
@@ -1104,7 +1064,7 @@ function Row({
           <button
             type="button"
             onClick={() => setVisibleCount((c) => Math.min(items.length, c + ROW_PAGE_SIZE))}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-full border border-border bg-card/70 backdrop-blur text-xs sm:text-sm font-semibold hover:bg-card hover:border-primary/40 transition cursor-pointer shadow-md"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-full border border-border bg-card text-xs sm:text-sm font-semibold hover:bg-muted/60 hover:border-primary/40 transition cursor-pointer shadow-md"
           >
             <ChevronDown className="w-4 h-4 text-primary" />
             <span>Load More ({items.length - visibleCount} remaining)</span>

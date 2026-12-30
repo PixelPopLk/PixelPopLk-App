@@ -90,7 +90,7 @@ export function SubtitleCard({
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
 
           <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 text-white backdrop-blur-md border border-white/10 text-[10px] font-semibold uppercase tracking-wide">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/80 text-white border border-white/10 text-[10px] font-semibold uppercase tracking-wide">
               {tv ? <Tv className="w-3 h-3 text-cyan-400" /> : <Film className="w-3 h-3 text-primary" />}
               {tv ? "Series" : "Movie"}
             </span>
@@ -98,7 +98,7 @@ export function SubtitleCard({
 
           <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
             {rating !== null ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 text-amber-300 backdrop-blur-md border border-amber-400/20 text-[10px] font-bold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/80 text-amber-300 border border-amber-400/20 text-[10px] font-bold">
                 <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
                 {rating.toFixed(1)}
               </span>
@@ -137,7 +137,7 @@ export function SubtitleCard({
           onClick={() => onToggleSaved(String(item.id))}
           aria-label={isSaved ? `Remove ${title} from saved subtitles` : `Save ${title} for later`}
           aria-pressed={isSaved}
-          className="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-black/65 text-white backdrop-blur-md border border-white/15 grid place-items-center hover:text-primary hover:border-primary/60 hover:bg-black/85 transition cursor-pointer"
+          className="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-black/75 text-white border border-white/15 grid place-items-center hover:text-primary hover:border-primary/60 hover:bg-black/90 transition cursor-pointer"
         >
           {isSaved ? <BookmarkCheck className="w-4 h-4 text-primary" /> : <Bookmark className="w-4 h-4" />}
         </button>

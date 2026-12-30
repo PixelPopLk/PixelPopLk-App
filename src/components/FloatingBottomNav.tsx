@@ -99,7 +99,7 @@ export function FloatingBottomNav() {
         data-no-ad="true"
         className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md"
       >
-        <div className="grid grid-cols-4 items-center gap-1 rounded-full border border-border/80 bg-background/90 p-1.5 shadow-2xl backdrop-blur-xl ring-1 ring-white/10">
+        <div className="grid grid-cols-4 items-center gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-2xl backdrop-blur-md ring-1 ring-white/10">
           <Link
             to="/"
             className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] font-bold tracking-wide transition ${

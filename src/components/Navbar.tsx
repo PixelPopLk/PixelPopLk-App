@@ -97,7 +97,7 @@ export function Navbar({
   const filteredResults = searchFuzzy(searchResults, query);
 
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-xl bg-background/85 border-b border-border transition-colors duration-300">
+    <header className="sticky top-0 z-40 backdrop-blur-md bg-background/92 border-b border-border transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 shrink-0">
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -179,26 +179,16 @@ export function Navbar({
             )}
 
             {showPopup && query.trim() !== "" && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-background/95 backdrop-blur-md border border-border rounded-2xl shadow-2xl z-50 overflow-hidden max-h-96 overflow-y-auto p-2 divide-y divide-border/40">
+              <div className="absolute top-full left-0 right-0 mt-2 bg-background/98 border border-border rounded-2xl shadow-2xl z-50 overflow-hidden max-h-96 overflow-y-auto p-2 divide-y divide-border/40">
                 {filteredResults.length > 0 ? (
                   filteredResults.map((item) => {
-                    const targetHref =
-                      item.href ??
-                      (item.type === "TV Series" && item.slug
-                        ? `/tv-series/${withSinhalaSubSuffix(item.slug)}`
-                        : item.slug
-                          ? `/movies/${withSinhalaSubSuffix(item.slug)}`
-                          : `/content/${item.id}`);
-                    return (
-                      <Link
-                        key={String(item.id)}
-                        to={targetHref as any}
-                        onClick={() => {
-                          setShowPopup(false);
-                          setQuery("");
-                        }}
-                        className="flex items-center gap-3 p-2.5 hover:bg-muted/70 rounded-xl cursor-pointer transition group"
-                      >
+                    const isSeries = item.type === "TV Series";
+                    const slug = item.slug ? withSinhalaSubSuffix(item.slug) : null;
+                    const itemKey = item.href ?? `${item.type}:${item.id}`;
+                    const linkClass =
+                      "flex items-center gap-3 p-2.5 hover:bg-muted/70 rounded-xl cursor-pointer transition group";
+                    const linkContent = (
+                      <>
                         {item.posterUrl ? (
                           <img
                             src={optimizePosterUrl(item.posterUrl, 185)}
@@ -228,6 +218,50 @@ export function Navbar({
                             </span>
                           )}
                         </div>
+                      </>
+                    );
+
+                    const handleResultClick = () => {
+                      setShowPopup(false);
+                    };
+
+                    if (slug && isSeries) {
+                      return (
+                        <Link
+                          key={itemKey}
+                          to="/tv-series/$slug"
+                          params={{ slug }}
+                          onClick={handleResultClick}
+                          className={linkClass}
+                        >
+                          {linkContent}
+                        </Link>
+                      );
+                    }
+
+                    if (slug) {
+                      return (
+                        <Link
+                          key={itemKey}
+                          to="/movies/$slug"
+                          params={{ slug }}
+                          onClick={handleResultClick}
+                          className={linkClass}
+                        >
+                          {linkContent}
+                        </Link>
+                      );
+                    }
+
+                    return (
+                      <Link
+                        key={itemKey}
+                        to="/content/$id"
+                        params={{ id: String(item.id) }}
+                        onClick={handleResultClick}
+                        className={linkClass}
+                      >
+                        {linkContent}
                       </Link>
                     );
                   })
