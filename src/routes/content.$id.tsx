@@ -85,9 +85,9 @@ async function fetchContentData(id: string): Promise<Subtitle[]> {
       .limit(200);
 
     if (linkedEpisodesError) throw linkedEpisodesError;
-    if (linkedEpisodes?.length) return linkedEpisodes as Subtitle[];
 
-    // Read-only fallback for episode rows that have not been linked to series_id.
+    // Always include title-matched episodes as well: new/admin-imported rows
+    // may have NULL series_id even when older episodes are already linked.
     const seriesKey = String(seriesRecord.series_key ?? "").trim().toLowerCase();
     const titlePrefix = String(seriesRecord.title ?? "").trim();
     if (!seriesKey || !titlePrefix) throw notFound();
@@ -106,8 +106,25 @@ async function fetchContentData(id: string): Promise<Subtitle[]> {
         parseTitle(episode.title ?? "").showName.trim().toLowerCase() ===
         seriesKey,
     );
-    if (!matchingEpisodes.length) throw notFound();
-    return matchingEpisodes as Subtitle[];
+
+    const mergedEpisodes = new Map<string, Subtitle>();
+    for (const episode of linkedEpisodes ?? []) {
+      mergedEpisodes.set(String(episode.id), episode as Subtitle);
+    }
+    for (const episode of matchingEpisodes) {
+      mergedEpisodes.set(String(episode.id), episode as Subtitle);
+    }
+
+    const allSeriesEpisodes = Array.from(mergedEpisodes.values()).sort(
+      (a, b) =>
+        Number(a.season ?? 0) - Number(b.season ?? 0) ||
+        Number(a.episode ?? 0) - Number(b.episode ?? 0) ||
+        new Date(a.created_at ?? 0).getTime() -
+          new Date(b.created_at ?? 0).getTime(),
+    );
+
+    if (!allSeriesEpisodes.length) throw notFound();
+    return allSeriesEpisodes;
   }
 
   // Accept only plain positive decimal IDs. Number() alone also accepts
