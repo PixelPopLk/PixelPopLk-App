@@ -133,19 +133,11 @@ async function fetchEpisodeData(id: string): Promise<EpisodePageData> {
   if (seriesError) throw seriesError;
   if (!seriesRecord) throw notFound();
 
-  const safeShowPrefix = parsed.showName.replace(/[%_\\\\]/g, "\\\\  const { data: siblingRows, error: siblingsError } = await supabase
-    .from(SUBTITLES_TABLE)
-    .select("id, season, episode")
-    .eq("series_id", seriesRecord.id);
-
-  if (siblingsError) throw siblingsError;
-
-  const episodeRows = [
-    ...(siblingRows ?? []),");
+  const safeShowPrefix = parsed.showName.replace(/[%_\\]/g, "\\$&");
   const { data: siblingRows, error: siblingsError } = await supabase
     .from(SUBTITLES_TABLE)
     .select("id, title, season, episode")
-    .ilike("title", `${safeShowPrefix}%`);
+    .ilike("title", \`${safeShowPrefix}%\`);
 
   if (siblingsError) throw siblingsError;
 
