@@ -11,7 +11,28 @@ type ResolvedRoute = {
 
 export const Route = createFileRoute("/content/$id")({
   loader: async ({ params: { id } }) => {
-    if (!/^\d+$/.test(id)) throw notFound();
+    // Support legacy slug-based /content/<series-slug> URLs introduced before
+    // semantic /tv-series/* routes by redirecting them to the canonical page.
+    if (!/^\d+$/.test(id)) {
+      const slug = id.trim();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug)) throw notFound();
+
+      const { data: seriesRecord, error: seriesError } = await supabase
+        .from("series")
+        .select("slug")
+        .eq("slug", slug)
+        .maybeSingle();
+
+      if (seriesError) throw seriesError;
+      if (!seriesRecord?.slug) throw notFound();
+
+      throw redirect({
+        to: "/tv-series/$slug",
+        params: { slug: withSinhalaSubSuffix(seriesRecord.slug) },
+        statusCode: 301,
+      });
+    }
+
     const numericId = Number(id);
     if (!Number.isSafeInteger(numericId) || numericId <= 0) throw notFound();
 

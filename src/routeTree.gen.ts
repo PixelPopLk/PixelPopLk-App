@@ -33,6 +33,7 @@ import { Route as GenresGenreRouteImport } from './routes/genres.$genre'
 import { Route as EpisodeIdRouteImport } from './routes/episode.$id'
 import { Route as ContentIdRouteImport } from './routes/content.$id'
 import { Route as ApiOgRouteImport } from './routes/api.og'
+import { Route as ApiLogDownloadRouteImport } from './routes/api.log-download'
 import { Route as ApiDownloadLinkRouteImport } from './routes/api.download-link'
 import { Route as ApiDownloadRouteImport } from './routes/api.download'
 import { Route as ApiAdvertisingRequestRouteImport } from './routes/api.advertising-request'
@@ -159,6 +160,11 @@ const ApiOgRoute = ApiOgRouteImport.update({
   path: '/api/og',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLogDownloadRoute = ApiLogDownloadRouteImport.update({
+  id: '/api/log-download',
+  path: '/api/log-download',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDownloadLinkRoute = ApiDownloadLinkRouteImport.update({
   id: '/api/download-link',
   path: '/api/download-link',
@@ -205,6 +211,7 @@ export interface FileRoutesByFullPath {
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
+  '/api/log-download': typeof ApiLogDownloadRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
   '/episode/$id': typeof EpisodeIdRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
+  '/api/log-download': typeof ApiLogDownloadRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
   '/episode/$id': typeof EpisodeIdRoute
@@ -268,6 +276,7 @@ export interface FileRoutesById {
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
   '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
+  '/api/log-download': typeof ApiLogDownloadRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
   '/episode/$id': typeof EpisodeIdRoute
@@ -301,6 +310,7 @@ export interface FileRouteTypes {
     | '/api/advertising-request'
     | '/api/download'
     | '/api/download-link'
+    | '/api/log-download'
     | '/api/og'
     | '/content/$id'
     | '/episode/$id'
@@ -332,6 +342,7 @@ export interface FileRouteTypes {
     | '/api/advertising-request'
     | '/api/download'
     | '/api/download-link'
+    | '/api/log-download'
     | '/api/og'
     | '/content/$id'
     | '/episode/$id'
@@ -363,6 +374,7 @@ export interface FileRouteTypes {
     | '/api/advertising-request'
     | '/api/download'
     | '/api/download-link'
+    | '/api/log-download'
     | '/api/og'
     | '/content/$id'
     | '/episode/$id'
@@ -395,6 +407,7 @@ export interface RootRouteChildren {
   ApiAdvertisingRequestRoute: typeof ApiAdvertisingRequestRoute
   ApiDownloadRoute: typeof ApiDownloadRoute
   ApiDownloadLinkRoute: typeof ApiDownloadLinkRoute
+  ApiLogDownloadRoute: typeof ApiLogDownloadRoute
   ApiOgRoute: typeof ApiOgRoute
   ContentIdRoute: typeof ContentIdRoute
   EpisodeIdRoute: typeof EpisodeIdRoute
@@ -577,6 +590,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/log-download': {
+      id: '/api/log-download'
+      path: '/api/log-download'
+      fullPath: '/api/log-download'
+      preLoaderRoute: typeof ApiLogDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/download-link': {
       id: '/api/download-link'
       path: '/api/download-link'
@@ -635,6 +655,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdvertisingRequestRoute: ApiAdvertisingRequestRoute,
   ApiDownloadRoute: ApiDownloadRoute,
   ApiDownloadLinkRoute: ApiDownloadLinkRoute,
+  ApiLogDownloadRoute: ApiLogDownloadRoute,
   ApiOgRoute: ApiOgRoute,
   ContentIdRoute: ContentIdRoute,
   EpisodeIdRoute: EpisodeIdRoute,

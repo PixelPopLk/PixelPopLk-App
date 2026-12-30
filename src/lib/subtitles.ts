@@ -51,8 +51,9 @@ export type GridItem =
   | {
       kind: "series";
       key: string;
-      id: Subtitle["id"];
-      slug: string;
+      id: Subtitle["id"]; // canonical episode ID used by saved/recent lists
+      slug: string; // semantic slug for /tv-series/<slug>-sinhala-subtitles
+      routeId: string; // collision-safe series slug used in legacy /content/$id URLs
       showName: string;
       poster: string;
       latestDate: string;
@@ -105,12 +106,16 @@ export function buildGridItems(subs: Subtitle[]): GridItem[] {
     const latest = [...eps].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0];
     const canonical = sorted.find((e) => e.season === 1 && e.episode === 1) ?? sorted[0];
     const showName = cleanShowName(parseTitle(latest.title).showName);
-    const seriesSlug = latest.series_slug || latest.slug || slugifyTitle(showName, latest.year);
+    // Compact catalogue RPC rows carry a series slug. Keep the canonical
+    // episode ID for saved/recent lists, but use the slug for navigation.
+    const explicitSeriesSlug = eps.find((episode) => episode.series_slug?.trim())?.series_slug;
+    const seriesSlug = explicitSeriesSlug || latest.slug || slugifyTitle(showName, latest.year);
     return {
       kind: "series",
       key: `series:${key}`,
       id: canonical.id,
       slug: seriesSlug,
+      routeId: explicitSeriesSlug || String(canonical.id),
       showName,
       poster: latest.image_url,
       latestDate: latest.created_at,
@@ -157,6 +162,10 @@ export function getItemHref(it: GridItem): string {
 
 export function itemTitle(it: GridItem) {
   return it.kind === "movie" ? it.sub.title : it.showName;
+}
+
+export function itemRouteId(it: GridItem): string {
+  return it.kind === "series" ? it.routeId : String(it.id);
 }
 
 export function itemPoster(it: GridItem) {
