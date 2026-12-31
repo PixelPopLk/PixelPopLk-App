@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
-import { Calendar, ChevronRight, Home, Layers, PlayCircle, ShieldAlert, Star, Tv } from "lucide-react";
+import { Calendar, ChevronRight, Download, Home, Layers, ShieldAlert, Star, Tv } from "lucide-react";
 import { supabase, type SeriesRecord } from "@/integrations/supabase/client";
 import { buildEpisodeSemanticPath, formatRating, genreBadgeClass, optimizePosterUrl, splitGenres, stripSinhalaSubSuffix, withSinhalaSubSuffix } from "@/lib/subtitles";
 import { buildBreadcrumbSchema, buildSeoDescription, shareImageUrl, SITE_URL } from "@/lib/seo";
@@ -179,7 +179,7 @@ function SeriesDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-12">
+    <div className="min-h-screen bg-background pb-24 md:pb-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -312,73 +312,102 @@ function SeriesDetailPage() {
         </article>
 
         {/* Seasons & Episodes Section */}
-        <section className="bg-card-elevated rounded-3xl border border-border shadow-card p-5 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="bg-card rounded-3xl border border-border shadow-card p-4 sm:p-7 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/60 pb-4">
             <div>
-              <h2 className="text-xl font-extrabold tracking-tight">
-                Seasons &amp; Episodes
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Select a season to download subtitles instantly or view episode details.
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
+                  Seasons &amp; Episodes
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] font-semibold tabular-nums">
+                  {seasonEpisodes.length} ep{seasonEpisodes.length === 1 ? "" : "s"}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Pick an episode to view details and grab the Sinhala subtitle.
               </p>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-0.5">
               {seasons.map((s) => {
                 const active = s === activeSeason;
+                const count = episodes.filter((e) => e.season_num === s).length;
                 return (
                   <button
                     key={s}
                     type="button"
                     onClick={() => setSelectedSeason(s)}
-                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                       active
                         ? "bg-gradient-primary text-primary-foreground border-transparent shadow-glow"
-                        : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40"
+                        : "bg-background/60 text-muted-foreground border-border/80 hover:text-foreground hover:border-primary/40"
                     }`}
                   >
-                    Season {String(s).padStart(2, "0")}
+                    <span>Season {String(s).padStart(2, "0")}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums leading-none ${
+                        active ? "bg-black/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {count}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {seasonEpisodes.map((ep) => {
-              const epLabel = `S${String(ep.season_num).padStart(2, "0")}E${String(ep.episode_num).padStart(2, "0")}`;
-              const epTitle = ep.episode_title || `Episode ${String(ep.episode_num).padStart(2, "0")}`;
+              const epNum = String(ep.episode_num).padStart(2, "0");
+              const epLabel = `S${String(ep.season_num).padStart(2, "0")}E${epNum}`;
+              const epTitle = ep.episode_title || `Episode ${epNum}`;
               const epUrl = buildEpisodeSemanticPath(series.slug, ep.season_num, ep.episode_num);
+              const dlCount = Number(ep.download_count ?? 0);
 
               return (
                 <Link
                   key={ep.id}
                   to={epUrl as any}
-                  className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-background/70 border border-border/80 hover:border-primary/40 transition group"
+                  className="group flex items-center gap-3.5 p-3 sm:p-3.5 rounded-2xl bg-background/50 border border-border/70 hover:bg-muted/40 hover:border-primary/40 transition-all"
                 >
-                  <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-                    <div className="w-11 h-11 rounded-xl bg-primary/15 text-primary grid place-items-center shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition">
-                      <PlayCircle className="w-5 h-5" />
+                  <div className="w-11 h-11 rounded-xl bg-muted/70 border border-border/80 group-hover:bg-primary/15 group-hover:border-primary/35 flex flex-col items-center justify-center shrink-0 transition-colors">
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground group-hover:text-primary/80 leading-none">
+                      EP
+                    </span>
+                    <span className="text-sm font-extrabold tabular-nums text-foreground group-hover:text-primary leading-tight mt-0.5">
+                      {epNum}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition truncate">
+                        {epTitle}
+                      </h3>
+                      <span className="shrink-0 font-mono text-[10px] font-semibold tracking-tight text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                        {epLabel}
+                      </span>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-bold">
-                          {epLabel}
-                        </span>
-                        <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition truncate">
-                          {epTitle}
-                        </h3>
-                      </div>
-                      {ep.description_preview && (
-                        <p className="text-xs text-muted-foreground line-clamp-1 mt-1">
+                    <div className="flex items-center gap-2 mt-1 min-w-0">
+                      {ep.description_preview ? (
+                        <p className="text-xs text-muted-foreground line-clamp-1 flex-1 min-w-0">
                           {ep.description_preview}
                         </p>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Sinhala subtitle</span>
+                      )}
+                      {dlCount > 0 && (
+                        <span className="hidden sm:inline-flex items-center gap-1 shrink-0 text-[10px] font-medium text-muted-foreground tabular-nums">
+                          <Download className="w-3 h-3" />
+                          {dlCount.toLocaleString()}
+                        </span>
                       )}
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500 to-green-500 text-white text-xs font-bold shadow-sm group-hover:scale-105 transition shrink-0">
-                    Open
+                  <span className="w-8 h-8 rounded-full bg-muted/70 text-muted-foreground border border-border/70 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-transparent grid place-items-center shrink-0 transition-all">
+                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               );
