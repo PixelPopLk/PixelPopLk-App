@@ -313,18 +313,18 @@ function SeriesDetailPage() {
 
         {/* Seasons & Episodes Section */}
         <section className="bg-card rounded-3xl border border-border shadow-card p-4 sm:p-7 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/60 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border pb-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-foreground">
                   Seasons &amp; Episodes
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] font-semibold tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/25 text-xs font-bold tabular-nums">
                   {seasonEpisodes.length} ep{seasonEpisodes.length === 1 ? "" : "s"}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Pick an episode to view details and grab the Sinhala subtitle.
+              <p className="text-xs sm:text-sm text-foreground/70 mt-1">
+                Pick an episode to view details and download the Sinhala subtitle.
               </p>
             </div>
 
@@ -337,16 +337,16 @@ function SeriesDetailPage() {
                     key={s}
                     type="button"
                     onClick={() => setSelectedSeason(s)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    className={`shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                       active
-                        ? "bg-gradient-primary text-primary-foreground border-transparent shadow-glow"
-                        : "bg-background/60 text-muted-foreground border-border/80 hover:text-foreground hover:border-primary/40"
+                        ? "bg-primary text-primary-foreground border-primary shadow-glow"
+                        : "bg-background text-foreground border-border hover:border-primary/60"
                     }`}
                   >
                     <span>Season {String(s).padStart(2, "0")}</span>
                     <span
                       className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums leading-none ${
-                        active ? "bg-black/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                        active ? "bg-black/25 text-primary-foreground" : "bg-muted text-foreground/80"
                       }`}
                     >
                       {count}
@@ -357,7 +357,7 @@ function SeriesDetailPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {seasonEpisodes.map((ep) => {
               const epNum = String(ep.episode_num).padStart(2, "0");
               const epLabel = `S${String(ep.season_num).padStart(2, "0")}E${epNum}`;
@@ -369,36 +369,33 @@ function SeriesDetailPage() {
                 <Link
                   key={ep.id}
                   to={epUrl as any}
-                  className="group flex items-center gap-3.5 p-3 sm:p-3.5 rounded-2xl bg-background/50 border border-border/70 hover:bg-muted/40 hover:border-primary/40 transition-all"
+                  className="group flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-background border border-border hover:border-primary/60 hover:bg-muted/30 transition-all shadow-sm"
                 >
-                  <div className="w-11 h-11 rounded-xl bg-muted/70 border border-border/80 group-hover:bg-primary/15 group-hover:border-primary/35 flex flex-col items-center justify-center shrink-0 transition-colors">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground group-hover:text-primary/80 leading-none">
-                      EP
-                    </span>
-                    <span className="text-sm font-extrabold tabular-nums text-foreground group-hover:text-primary leading-tight mt-0.5">
+                  <div className="w-12 h-12 rounded-xl bg-primary/15 border border-primary/30 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex items-center justify-center shrink-0 transition-colors">
+                    <span className="text-base font-black tabular-nums leading-none">
                       {epNum}
                     </span>
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 min-w-0">
-                      <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition truncate">
+                      <h3 className="text-[15px] font-bold text-foreground group-hover:text-primary transition truncate">
                         {epTitle}
                       </h3>
-                      <span className="shrink-0 font-mono text-[10px] font-semibold tracking-tight text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                      <span className="shrink-0 font-mono text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded">
                         {epLabel}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 mt-1 min-w-0">
+                    <div className="flex items-center gap-2.5 mt-1 min-w-0">
                       {ep.description_preview ? (
-                        <p className="text-xs text-muted-foreground line-clamp-1 flex-1 min-w-0">
+                        <p className="text-xs text-foreground/70 line-clamp-1 flex-1 min-w-0">
                           {ep.description_preview}
                         </p>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Sinhala subtitle</span>
+                        <span className="text-xs text-foreground/70">Sinhala subtitle</span>
                       )}
                       {dlCount > 0 && (
-                        <span className="hidden sm:inline-flex items-center gap-1 shrink-0 text-[10px] font-medium text-muted-foreground tabular-nums">
+                        <span className="hidden sm:inline-flex items-center gap-1 shrink-0 text-[11px] font-semibold text-foreground/65 tabular-nums">
                           <Download className="w-3 h-3" />
                           {dlCount.toLocaleString()}
                         </span>
@@ -406,8 +403,10 @@ function SeriesDetailPage() {
                     </div>
                   </div>
 
-                  <span className="w-8 h-8 rounded-full bg-muted/70 text-muted-foreground border border-border/70 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-transparent grid place-items-center shrink-0 transition-all">
-                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-primary/15 text-primary border border-primary/30 text-xs font-bold group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary shrink-0 transition-all">
+                    <Download className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Sub</span>
+                    <ChevronRight className="w-3.5 h-3.5 sm:hidden" />
                   </span>
                 </Link>
               );
