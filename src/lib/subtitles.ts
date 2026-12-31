@@ -186,7 +186,17 @@ export function itemDate(it: GridItem) {
 
 export function splitGenres(raw: string | null | undefined): string[] {
   if (!raw) return [];
-  return raw.split(/[,/|]/).map((g) => g.trim()).filter(Boolean);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(/[,/|]/)) {
+    const cleaned = part.trim();
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(cleaned);
+  }
+  return out;
 }
 
 export function formatGenre(genre: string): string {
