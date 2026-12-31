@@ -308,68 +308,12 @@ AS $function$
       s.id, s.slug, s.episode_code, s.title, s.episode_title,
       s.year, s.image_url, s.genre, s.rating, s.description, s.metatags,
       s.created_at, s.updated_at, s.download_count, s.has_telegram, s.is_indexable,
-      CASE WHEN s.season ~ '^[0-9]+
-REVOKE ALL ON FUNCTION public.claim_download_link(bigint, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link(bigint, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.log_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.log_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.record_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
- THEN s.season::int ELSE 1 END AS season_num,
-      CASE WHEN s.episode ~ '^[0-9]+
-REVOKE ALL ON FUNCTION public.claim_download_link(bigint, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link(bigint, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.log_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.log_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.record_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
- THEN s.episode::int ELSE 1 END AS episode_num,
+      CASE WHEN s.season ~ '^[0-9]+$' THEN s.season::int ELSE 1 END AS season_num,
+      CASE WHEN s.episode ~ '^[0-9]+$' THEN s.episode::int ELSE 1 END AS episode_num,
       ROW_NUMBER() OVER (
         ORDER BY
-          CASE WHEN s.season ~ '^[0-9]+
-REVOKE ALL ON FUNCTION public.claim_download_link(bigint, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link(bigint, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.log_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.log_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.record_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
- THEN s.season::int ELSE 1 END ASC,
-          CASE WHEN s.episode ~ '^[0-9]+
-REVOKE ALL ON FUNCTION public.claim_download_link(bigint, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link(bigint, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.log_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.log_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.record_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_subtitle_download(bigint, text) TO service_role;
-
-REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
- THEN s.episode::int ELSE 1 END ASC,
+          CASE WHEN s.season ~ '^[0-9]+$' THEN s.season::int ELSE 1 END ASC,
+          CASE WHEN s.episode ~ '^[0-9]+$' THEN s.episode::int ELSE 1 END ASC,
           s.id ASC
       ) AS ep_pos
     FROM public.subtitles s, ser
@@ -519,6 +463,20 @@ BEGIN
 
   IF to_regprocedure('public.rls_auto_enable()') IS NOT NULL THEN
     EXECUTE 'REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated';
+  END IF;
+END;
+$migration$;
+
+-- 6. Restrict download_events SELECT policy to the owner UID (matches other admin-only tables).
+DO $migration$
+BEGIN
+  IF to_regclass('public.download_events') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS "Admins can read download_events" ON public.download_events';
+    EXECUTE $policy$
+      CREATE POLICY "Admins can read download_events"
+        ON public.download_events FOR SELECT TO authenticated
+        USING ((select auth.uid()) = '1dce2a0f-0840-417f-94fb-7553eca5f77c'::uuid)
+    $policy$;
   END IF;
 END;
 $migration$;
