@@ -312,134 +312,85 @@ function SeriesDetailPage() {
         </article>
 
         {/* Seasons & Episodes Section */}
-        <section className="relative overflow-hidden rounded-3xl border border-slate-700/60 bg-slate-950/55 shadow-xl shadow-black/10">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
-
-          <div className="flex flex-col gap-5 border-b border-slate-700/50 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-200">
-                <Tv className="h-3.5 w-3.5" />
-                Episode guide
-              </div>
-              <h2 className="text-xl font-extrabold tracking-tight text-slate-50 sm:text-2xl">
-                Seasons <span className="text-slate-500">&amp;</span> Episodes
+        <section aria-labelledby="episodes-heading" className="space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Watch guide</p>
+              <h2 id="episodes-heading" className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+                Episodes
               </h2>
-              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-slate-400">
-                Choose a season and open an episode to view its Sinhala subtitles.
+              <p className="mt-1 text-sm text-muted-foreground">
+                {episodes.length} episodes across {seasons.length} {seasons.length === 1 ? "season" : "seasons"}
               </p>
             </div>
-
-            <div className="grid grid-cols-2 gap-2 sm:min-w-[220px]">
-              <div className="rounded-2xl border border-slate-700/60 bg-slate-900/70 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Seasons</p>
-                <p className="mt-1 text-xl font-bold tabular-nums text-slate-100">{seasons.length}</p>
-              </div>
-              <div className="rounded-2xl border border-slate-700/60 bg-slate-900/70 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">In this season</p>
-                <p className="mt-1 text-xl font-bold tabular-nums text-slate-100">{seasonEpisodes.length}</p>
-              </div>
+            <div className="text-sm text-muted-foreground">
+              Season <span className="font-semibold text-foreground">{String(activeSeason).padStart(2, "0")}</span>
+              <span className="mx-2 text-border">·</span>
+              {seasonEpisodes.length} {seasonEpisodes.length === 1 ? "episode" : "episodes"}
             </div>
           </div>
 
-          <div className="space-y-5 p-4 sm:p-6 lg:p-7">
-            <div>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Select season</h3>
-                <span className="text-[11px] font-medium text-slate-500">Season {String(activeSeason).padStart(2, "0")} selected</span>
-              </div>
-              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide" role="group" aria-label="Choose a season">
-                {seasons.map((s) => {
-                  const active = s === activeSeason;
-                  const count = episodes.filter((episode) => episode.season_num === s).length;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setSelectedSeason(s)}
-                      aria-pressed={active}
-                      className={`group flex shrink-0 items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
-                        active
-                          ? "border-cyan-300/50 bg-gradient-to-br from-cyan-400/15 to-emerald-400/10 text-white shadow-lg shadow-cyan-950/20"
-                          : "border-slate-700/70 bg-slate-900/60 text-slate-400 hover:border-slate-500 hover:bg-slate-800/80 hover:text-slate-100"
-                      }`}
-                    >
-                      <span className={`grid h-9 w-9 place-items-center rounded-xl text-sm font-extrabold tabular-nums transition ${
-                        active ? "bg-cyan-300 text-slate-950" : "bg-slate-800 text-slate-300 group-hover:bg-slate-700"
-                      }`}>
-                        {String(s).padStart(2, "0")}
-                      </span>
-                      <span>
-                        <span className="block text-xs font-bold">Season {String(s).padStart(2, "0")}</span>
-                        <span className={`mt-0.5 block text-[10px] ${active ? "text-cyan-100/70" : "text-slate-500"}`}>
-                          {count} {count === 1 ? "episode" : "episodes"}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-100">Season {String(activeSeason).padStart(2, "0")} episodes</h3>
-                <p className="mt-0.5 text-xs text-slate-500">Select any episode to see details and subtitle options.</p>
-              </div>
-              <span className="shrink-0 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] font-semibold tabular-nums text-slate-300">
-                {seasonEpisodes.length} total
-              </span>
-            </div>
-
-            {seasonEpisodes.length > 0 ? (
-              <div className="grid gap-3 md:grid-cols-2">
-                {seasonEpisodes.map((ep) => {
-                  const epLabel = `S${String(ep.season_num).padStart(2, "0")}E${String(ep.episode_num).padStart(2, "0")}`;
-                  const epTitle = ep.episode_title || `Episode ${String(ep.episode_num).padStart(2, "0")}`;
-                  const epUrl = buildEpisodeSemanticPath(series.slug, ep.season_num, ep.episode_num);
-
-                  return (
-                    <Link
-                      key={ep.id}
-                      to={epUrl as any}
-                      className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-700/60 bg-slate-900/55 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/40 hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 sm:gap-4 sm:p-4"
-                    >
-                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-300/15 bg-cyan-400/10 text-cyan-200 transition group-hover:border-cyan-300/30 group-hover:bg-cyan-300 group-hover:text-slate-950">
-                        <PlayCircle className="h-5 w-5" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                          <span className="rounded-md border border-slate-700 bg-slate-800/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-cyan-200">
-                            {epLabel}
-                          </span>
-                          <span className="text-[10px] font-medium text-slate-500">Sinhala subtitles</span>
-                        </div>
-                        <h4 className="truncate text-sm font-bold text-slate-100 transition group-hover:text-cyan-100">
-                          {epTitle}
-                        </h4>
-                        {ep.description_preview ? (
-                          <p className="mt-1 line-clamp-1 text-xs text-slate-500">{ep.description_preview}</p>
-                        ) : (
-                          <p className="mt-1 text-xs text-slate-500">View episode details</p>
-                        )}
-                      </div>
-
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-[11px] font-bold text-emerald-200 transition group-hover:border-emerald-300/40 group-hover:bg-emerald-300 group-hover:text-slate-950">
-                        Open
-                        <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-5 py-10 text-center">
-                <Tv className="mx-auto h-8 w-8 text-slate-600" />
-                <p className="mt-3 text-sm font-semibold text-slate-300">No episodes available</p>
-                <p className="mt-1 text-xs text-slate-500">There are no episodes listed for this season yet.</p>
-              </div>
-            )}
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide" role="group" aria-label="Choose a season">
+            {seasons.map((s) => {
+              const active = s === activeSeason;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSelectedSeason(s)}
+                  aria-pressed={active}
+                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                    active
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                  }`}
+                >
+                  Season {String(s).padStart(2, "0")}
+                </button>
+              );
+            })}
           </div>
+
+          {seasonEpisodes.length > 0 ? (
+            <div className="divide-y divide-border border-y border-border">
+              {seasonEpisodes.map((ep) => {
+                const epLabel = `S${String(ep.season_num).padStart(2, "0")}E${String(ep.episode_num).padStart(2, "0")}`;
+                const epTitle = ep.episode_title || `Episode ${String(ep.episode_num).padStart(2, "0")}`;
+                const epUrl = buildEpisodeSemanticPath(series.slug, ep.season_num, ep.episode_num);
+
+                return (
+                  <Link
+                    key={ep.id}
+                    to={epUrl as any}
+                    className="group flex min-w-0 items-center gap-4 py-4 transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                  >
+                    <span className="w-12 shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
+                      {String(ep.episode_num).padStart(2, "0")}
+                    </span>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      <PlayCircle className="h-[18px] w-[18px]" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-foreground">
+                        {epTitle}
+                      </span>
+                      <span className="mt-1 block truncate text-xs text-muted-foreground">
+                        {epLabel} <span className="mx-1.5">·</span> Sinhala subtitles
+                        {ep.description_preview ? ` · ${ep.description_preview}` : ""}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" />
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="border-y border-border py-12 text-center">
+              <Tv className="mx-auto h-8 w-8 text-muted-foreground/60" />
+              <p className="mt-3 text-sm font-semibold text-foreground">No episodes available</p>
+              <p className="mt-1 text-xs text-muted-foreground">There are no episodes listed for this season yet.</p>
+            </div>
+          )}
         </section>
 
         <AdvertisingPromotion />
