@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 import { FacebookIcon } from "@/components/SocialIcons";
 
 const URL_ = "https://pixelpoplk.pages.dev/sinhala-subtitle-service";
@@ -176,9 +177,7 @@ function ServicePage() {
           <Contact />
         </section>
       </main>
-      <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
-        © PixelPopLK · <Link to="/" className={inline}>මුල් පිටුවට</Link>
-      </footer>
+      <Footer />
     </div>
   );
 }

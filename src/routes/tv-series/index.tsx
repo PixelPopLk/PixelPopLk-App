@@ -1,20 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Tv, Download, Calendar, Star, SlidersHorizontal, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { Tv, Download, SlidersHorizontal, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { z } from "zod";
+import { useMemo } from "react";
 import { supabase, type Subtitle } from "@/integrations/supabase/client";
-import {
-  buildGridItems,
-  itemTitle,
-  itemRouteId,
-  itemPoster,
-  optimizePosterUrl,
-  itemDate,
-  formatDate,
-  type GridItem,
-} from "@/lib/subtitles";
+import { buildGridItems, itemTitle, type GridItem } from "@/lib/subtitles";
 import { Navbar } from "@/components/Navbar";
-import AdBanner from "@/components/AdBanner";
-import { useState, useMemo } from "react";
+import { SubtitleCard } from "@/components/SubtitleCard";
+import { Footer } from "@/components/Footer";
 
 const BASE_URL = "https://pixelpoplk.pages.dev";
 const PAGE_SIZE = 24;
@@ -55,14 +47,13 @@ async function fetchSeriesPage(genre: string | null = null, offset = 0, page = 1
   };
 }
 
-export const Route = createFileRoute("/tv-series")({
+export const Route = createFileRoute("/tv-series/")({
   validateSearch: (search) => seriesSearchSchema.parse(search),
   loaderDeps: ({ search }) => ({
     page: Math.max(1, search.page ?? 1),
     genre: search.genre ?? "All",
   }),
   loader: async ({ deps }) => fetchSeriesPage(deps.genre, (deps.page - 1) * PAGE_SIZE, deps.page),
-  // Reuse this catalogue response during client-side navigation for 60 minutes.
   staleTime: 60 * 60 * 1000,
   head: ({ match }) => {
     const page = Math.max(1, match.search.page ?? 1);
@@ -74,28 +65,19 @@ export const Route = createFileRoute("/tv-series")({
         {
           name: "description",
           content:
-            "Download Sinhala subtitles for top TV series, K-Dramas, Anime, and web shows. Complete season subtitle packages, synced episode by episode on PixelPopLK.",
+            "Download Sinhala subtitles for top TV series, K-Dramas, Anime, and web shows. Organized season by season and episode by episode on PixelPopLK.",
         },
         { name: "robots", content: match.search.genre ? "noindex, follow" : "index, follow" },
         { property: "og:title", content: `Sinhala Subtitles for TV Series${pageSuffix} | PixelPopLK` },
         {
           property: "og:description",
-          content:
-            "Download Sinhala subtitles for top TV series, K-Dramas, Anime, and web shows. Complete season subtitle packages on PixelPopLK.",
+          content: "Download Sinhala subtitles for TV series on PixelPopLK.",
         },
         { property: "og:type", content: "website" },
         { property: "og:url", content: canonicalUrl },
         { property: "og:site_name", content: "PixelPopLK" },
         { property: "og:image", content: `${BASE_URL}/og-banner.png` },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: `Sinhala Subtitles for TV Series${pageSuffix} | PixelPopLK` },
-        {
-          name: "twitter:description",
-          content: "Download Sinhala subtitles for TV series on PixelPopLK.",
-        },
-        { name: "twitter:image", content: `${BASE_URL}/og-banner.png` },
       ],
       links: [{ rel: "canonical", href: canonicalUrl }],
     };
@@ -107,7 +89,7 @@ const TV_GENRES = ["All", "Action", "Drama", "Mystery", "Sci-Fi", "Crime", "Anim
 
 function TVSeriesPage() {
   const initialData = Route.useLoaderData();
-  const navigate = useNavigate({ from: "/tv-series" });
+  const navigate = useNavigate({ from: "/tv-series/" });
   const currentPage = initialData?.page ?? 1;
   const selectedGenre = initialData?.genre ?? "All";
   const rows = initialData?.items ?? [];
@@ -115,7 +97,7 @@ function TVSeriesPage() {
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const filteredSeries = useMemo(() => {
-    return buildGridItems(rows).filter((it) => it.kind === "series");
+    return buildGridItems(rows).filter((it): it is Extract<GridItem, { kind: "series" }> => it.kind === "series");
   }, [rows]);
 
   const handleGenreChange = (genre: string) => {
@@ -127,35 +109,27 @@ function TVSeriesPage() {
     });
   };
 
-  const itemListSchema = {
+  const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "ItemList",
-    "name": "Sinhala Subtitles for TV Series",
-    "url": `${BASE_URL}/tv-series`,
-    "numberOfItems": filteredSeries.length,
-    "itemListElement": filteredSeries.slice(0, 24).map((it, idx) => ({
-      "@type": "ListItem",
-      "position": idx + 1,
-      "url": `${BASE_URL}/content/${itemRouteId(it)}`,
-      "name": `${itemTitle(it)} Sinhala Subtitles`,
-    })),
-  };
-
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
+    "@graph": [
       {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Home",
-        "item": BASE_URL,
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: BASE_URL },
+          { "@type": "ListItem", position: 2, name: "TV Series", item: `${BASE_URL}/tv-series` },
+        ],
       },
       {
-        "@type": "ListItem",
-        "position": 2,
-        "name": "TV Series",
-        "item": `${BASE_URL}/tv-series`,
+        "@type": "ItemList",
+        name: "Sinhala Subtitles for TV Series",
+        url: `${BASE_URL}/tv-series`,
+        numberOfItems: filteredSeries.length,
+        itemListElement: filteredSeries.slice(0, 24).map((it, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          url: `${BASE_URL}/tv-series/${it.slug}`,
+          name: `${itemTitle(it)} Sinhala Subtitles`,
+        })),
       },
     ],
   };
@@ -164,26 +138,18 @@ function TVSeriesPage() {
     <div className="min-h-screen bg-background">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
       <Navbar showBack backTo="/" backText="Home" />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground mb-6">
-          <Link to="/" className="hover:text-foreground transition">
-            Home
-          </Link>
+          <Link to="/" className="hover:text-foreground transition">Home</Link>
           <span>/</span>
           <span className="text-foreground font-semibold">TV Series</span>
         </nav>
 
-        {/* Page Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-xl bg-primary/15 grid place-items-center">
@@ -194,16 +160,15 @@ function TVSeriesPage() {
             </h1>
           </div>
           <p className="text-muted-foreground text-sm max-w-2xl leading-relaxed">
-            Download Sinhala subtitles for popular television series, mini-series, Korean dramas, and anime.
-            All episodes are structured season-by-season with fast direct download links.
+            Download Sinhala subtitles for popular television series, mini-series, K-Dramas, and anime.
+            Browse cleanly by season and download any episode instantly.
           </p>
           <p className="text-xs text-muted-foreground mt-2 font-medium">
-            Showing {filteredSeries.length} of {Math.max(totalCount, filteredSeries.length)} TV series available with Sinhala subtitles
+            Showing {filteredSeries.length} of {Math.max(totalCount, filteredSeries.length)} TV series available
           </p>
         </div>
 
-        {/* Genre Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-1 mb-6">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-1 mb-7">
           <SlidersHorizontal className="w-4 h-4 text-muted-foreground shrink-0 mr-1" />
           {TV_GENRES.map((g) => {
             const active = selectedGenre === g;
@@ -211,7 +176,7 @@ function TVSeriesPage() {
               <button
                 key={g}
                 type="button"
-                onClick={() => void handleGenreChange(g)}
+                onClick={() => handleGenreChange(g)}
                 className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                   active
                     ? "bg-gradient-primary text-primary-foreground border-transparent shadow-glow"
@@ -224,12 +189,6 @@ function TVSeriesPage() {
           })}
         </div>
 
-        {/* Ad Placement: High CTR 300x250 */}
-        <div className="my-6">
-          <AdBanner type="300x250" />
-        </div>
-
-        {/* Series Grid */}
         {filteredSeries.length === 0 ? (
           <div className="text-center py-20 text-muted-foreground">
             <Tv className="w-12 h-12 mx-auto mb-3 opacity-40" />
@@ -243,11 +202,12 @@ function TVSeriesPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4 items-stretch">
-            {filteredSeries.map((it) => (
-              <SeriesCard key={it.key} item={it as Extract<GridItem, { kind: "series" }>} />
+            {filteredSeries.map((it, i) => (
+              <SubtitleCard key={it.key} item={it} index={i} />
             ))}
           </div>
         )}
+
         {totalPages > 1 && (
           <nav aria-label="TV Series pagination" className="mt-8 flex items-center justify-center gap-3 flex-wrap">
             {currentPage > 1 && (
@@ -282,12 +242,6 @@ function TVSeriesPage() {
           </nav>
         )}
 
-        {/* Bottom Ad */}
-        <div className="mt-10 flex justify-center">
-          <AdBanner type="160x300" />
-        </div>
-
-        {/* Rich SEO Content / Helpful Guide */}
         <section className="mt-14 p-6 sm:p-8 rounded-3xl bg-card border border-border/70 space-y-4">
           <h2 className="text-xl font-bold tracking-tight text-foreground">
             Watching TV Series with Sinhala Subtitles
@@ -295,10 +249,10 @@ function TVSeriesPage() {
           <div className="grid md:grid-cols-2 gap-6 text-xs sm:text-sm text-muted-foreground leading-relaxed">
             <div className="space-y-2">
               <h3 className="font-semibold text-foreground text-sm flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-primary" /> Episode Navigation Guide
+                <Sparkles className="w-4 h-4 text-primary" /> Episode Navigation
               </h3>
               <p>
-                Each TV Series page provides episode-by-episode Sinhala subtitles (.srt) grouped cleanly by Season. You can choose individual episodes or download the complete season pack to sync with your media player.
+                Each TV Series hub organizes every episode by season with dedicated episode pages, synopses, and 1-click instant downloads.
               </p>
             </div>
             <div className="space-y-2">
@@ -306,80 +260,13 @@ function TVSeriesPage() {
                 <Download className="w-4 h-4 text-primary" /> Video & Subtitle Matching
               </h3>
               <p>
-                Make sure your video file name and subtitle (.srt) file name match exactly (e.g. Breaking.Bad.S01E01.mkv and Breaking.Bad.S01E01.srt) for automatic subtitle loading on smart TVs and media boxes.
+                Keep your video file and extracted .srt file in the same folder with matching names for automatic subtitle loading on Smart TVs, VLC, and MX Player.
               </p>
             </div>
           </div>
         </section>
       </main>
+      <Footer />
     </div>
-  );
-}
-
-function SeriesCard({ item }: { item: Extract<GridItem, { kind: "series" }> }) {
-  const title = itemTitle(item);
-  const poster = itemPoster(item);
-  const seasonCount = item.seasonCount;
-  const episodeCount = item.episodeCount;
-  const rating = item.episodes[0]?.rating;
-  const year = item.episodes[0]?.year;
-
-  return (
-    <Link
-      to="/content/$id"
-      params={{ id: itemRouteId(item) }}
-      className="group flex flex-col h-full text-left bg-card-elevated rounded-2xl overflow-hidden border border-border/80 hover:border-primary/50 transition-all duration-300 shadow-card hover:shadow-glow hover:-translate-y-1 w-full cursor-pointer"
-      title={`${title} Sinhala Subtitles All Seasons`}
-    >
-      <div className="relative aspect-[2/3] w-full bg-muted overflow-hidden shrink-0">
-        {poster ? (
-          <img
-            src={optimizePosterUrl(poster, 342)}
-            alt={`${title} Sinhala Subtitles Poster`}
-            width={300}
-            height={450}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = "none";
-            }}
-          />
-        ) : (
-          <div className="w-full h-full grid place-items-center text-muted-foreground">
-            <Tv className="w-10 h-10" />
-          </div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />
-        <div className="absolute top-2.5 left-2.5">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 text-white backdrop-blur-md border border-white/10 text-[10px] font-semibold uppercase tracking-wide">
-            <Tv className="w-3 h-3 text-cyan-400" /> Series
-          </span>
-        </div>
-        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
-          {rating ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 text-amber-300 backdrop-blur-md border border-amber-400/20 text-[10px] font-bold">
-              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" /> {rating}
-            </span>
-          ) : <span />}
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/90 text-primary-foreground text-[10px] font-bold uppercase tracking-wide shadow-sm">
-            {seasonCount}S · {episodeCount}EP
-          </span>
-        </div>
-      </div>
-      <div className="p-3 flex flex-col flex-1 justify-between gap-1.5">
-        <div className="h-[2.65rem] overflow-hidden">
-          <h3 className="text-sm font-semibold line-clamp-2 leading-snug group-hover:text-primary transition-colors">
-            {title}
-          </h3>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground shrink-0">
-          <span className="truncate">{year ?? formatDate(itemDate(item))}</span>
-          <span className="px-1.5 py-0.5 rounded bg-muted/80 text-[10px] font-medium">
-            {episodeCount} EP
-          </span>
-        </div>
-      </div>
-    </Link>
   );
 }

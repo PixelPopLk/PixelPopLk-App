@@ -1,6 +1,17 @@
-import React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Film, Tv, Home, Subtitles, BadgeDollarSign } from "lucide-react";
+import {
+  Film,
+  Tv,
+  Home,
+  Subtitles,
+  BadgeDollarSign,
+  Clock,
+  Info,
+  LifeBuoy,
+  ShieldAlert,
+  Lock,
+  Cookie,
+} from "lucide-react";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   Accordion,
@@ -10,44 +21,25 @@ import {
 } from "@/components/ui/accordion";
 import { TelegramIcon, FacebookIcon } from "./SocialIcons";
 
-// Sidebar click-triggered ad destination (download pages only)
 const SIDEBAR_CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-
-const AD_COOLDOWN_MS = 20_000; // තත්පර 20ක Cooldown කාලය
+const AD_COOLDOWN_MS = 7_000;
 const LAST_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
-const getRandomAdUrl = () => SIDEBAR_CLICK_AD_URL;
-
-const isDownloadPage = () => {
-  if (typeof window === "undefined") return false;
+function triggerAdWithCooldown() {
+  if (typeof window === "undefined") return;
   const p = window.location.pathname;
-  return (
-    p.startsWith("/content/") ||
-    p.startsWith("/episode/") ||
-    p === "/VerifyAd" ||
-    p.startsWith("/VerifyAd/") ||
-    p === "/verify.html"
-  );
-};
-
-// Download/Movie/Episode පිටු වලදී පමණක් තත්පර 20කට වරක් Ad එක Trigger වන Function එක
-const triggerAdWithCooldown = () => {
-  if (!isDownloadPage()) return;
+  if (p.startsWith("/manage-admin") || p === "/dmca" || p === "/sinhala-subtitle-service") return;
   try {
-    const lastAdTime = localStorage.getItem(LAST_AD_STORAGE_KEY);
+    const lastAdTime = Number(localStorage.getItem(LAST_AD_STORAGE_KEY) || 0);
     const now = Date.now();
-
-    if (!lastAdTime || now - parseInt(lastAdTime, 10) >= AD_COOLDOWN_MS) {
+    if (!Number.isFinite(lastAdTime) || now - lastAdTime >= AD_COOLDOWN_MS) {
       localStorage.setItem(LAST_AD_STORAGE_KEY, String(now));
-      
-      const activeAdUrl = getRandomAdUrl();
-      const w = window.open(activeAdUrl, "_blank", "noopener");
-      if (w) w.opener = null;
+      window.open(SIDEBAR_CLICK_AD_URL, "_blank", "noopener,noreferrer");
     }
   } catch {
     /* noop */
   }
-};
+}
 
 const MOVIE_GENRES = ["Action", "Sci-Fi", "Horror", "Thriller", "Comedy", "Romance", "Drama"];
 const TV_GENRES = ["Action", "Drama", "Mystery", "Animation", "Crime", "Sci-Fi", "Comedy"];
@@ -60,9 +52,7 @@ export function Sidebar({ onClose }: SidebarProps) {
   const navigate = useNavigate();
 
   const handleCategoryClick = (genre: string) => {
-    // 🎯 Genre එකක් click කරපු ගමන් Ad එක Trigger වේ (Cooldown පරීක්ෂා කර)
     triggerAdWithCooldown();
-
     navigate({
       to: "/genres/$genre",
       params: {
@@ -73,20 +63,15 @@ export function Sidebar({ onClose }: SidebarProps) {
   };
 
   const handleRouteClick = (toPath: string) => {
-    triggerAdWithCooldown();
+    if (toPath !== "/dmca" && toPath !== "/sinhala-subtitle-service") {
+      triggerAdWithCooldown();
+    }
     navigate({ to: toPath as any });
     onClose();
   };
 
-  const handlePaidRequestClick = () => {
-    navigate({ to: "/sinhala-subtitle-service" });
-    onClose();
-  };
-
   const handleHomeClick = () => {
-    // 🎯 Home click කළ විටත් අවශ්‍ය නම් Ad එක Trigger වේ
     triggerAdWithCooldown();
-
     navigate({
       to: "/",
       search: {
@@ -100,7 +85,7 @@ export function Sidebar({ onClose }: SidebarProps) {
 
   return (
     <SheetContent side="left" className="w-[300px] border-r border-border bg-background flex flex-col justify-between p-6">
-      <div className="flex-1 flex flex-col gap-6">
+      <div className="flex-1 flex flex-col gap-5 overflow-y-auto scrollbar-hide">
         <SheetHeader className="text-left">
           <Link to="/" onClick={handleHomeClick} className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-gradient-primary grid place-items-center shadow-glow">
@@ -130,7 +115,15 @@ export function Sidebar({ onClose }: SidebarProps) {
           </button>
 
           <button
-            onClick={handlePaidRequestClick}
+            onClick={() => handleRouteClick("/tools/subtitle-sync")}
+            className="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-xl text-foreground/80 hover:text-foreground hover:bg-muted/40 transition duration-200 cursor-pointer"
+          >
+            <Clock className="w-4 h-4 text-primary" />
+            <span className="font-semibold text-sm">SUBTITLE SYNC TOOL</span>
+          </button>
+
+          <button
+            onClick={() => handleRouteClick("/sinhala-subtitle-service")}
             className="flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-xl text-foreground/80 hover:text-foreground hover:bg-primary/10 transition duration-200 cursor-pointer"
           >
             <BadgeDollarSign className="w-4 h-4 text-primary" />
@@ -190,11 +183,46 @@ export function Sidebar({ onClose }: SidebarProps) {
               </AccordionContent>
             </AccordionItem>
           </Accordion>
+
+          <div className="mt-4 pt-4 border-t border-border/50 flex flex-col gap-1">
+            <span className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              Information &amp; Legal
+            </span>
+            <button
+              onClick={() => handleRouteClick("/about")}
+              className="flex items-center gap-3 w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/40 transition cursor-pointer"
+            >
+              <Info className="w-3.5 h-3.5 text-primary" /> About Us
+            </button>
+            <button
+              onClick={() => handleRouteClick("/support")}
+              className="flex items-center gap-3 w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/40 transition cursor-pointer"
+            >
+              <LifeBuoy className="w-3.5 h-3.5 text-primary" /> Support
+            </button>
+            <button
+              onClick={() => handleRouteClick("/dmca")}
+              className="flex items-center gap-3 w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/40 transition cursor-pointer"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-primary" /> DMCA &amp; Takedown
+            </button>
+            <button
+              onClick={() => handleRouteClick("/privacy-policy")}
+              className="flex items-center gap-3 w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/40 transition cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5 text-primary" /> Privacy Policy
+            </button>
+            <button
+              onClick={() => handleRouteClick("/cookies")}
+              className="flex items-center gap-3 w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-foreground/80 hover:text-foreground hover:bg-muted/40 transition cursor-pointer"
+            >
+              <Cookie className="w-3.5 h-3.5 text-primary" /> Cookie Policy
+            </button>
+          </div>
         </nav>
       </div>
 
-      {/* Social Media Buttons at the bottom for Mobile */}
-      <div className="flex flex-col gap-3 pt-6 border-t border-border/40">
+      <div className="flex flex-col gap-2.5 pt-4 border-t border-border/40">
         <a
           href="https://t.me/Pixel_Pop_Lk"
           target="_blank"

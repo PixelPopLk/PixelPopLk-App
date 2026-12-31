@@ -9,25 +9,46 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TvSeriesRouteImport } from './routes/tv-series'
+import { Route as RootSlugRouteImport } from './routes/$slug'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as SearchRouteImport } from './routes/search'
+import { Route as SitemapSeriesDotxmlRouteImport } from './routes/sitemap-series[.]xml'
+import { Route as SitemapMoviesDotxmlRouteImport } from './routes/sitemap-movies[.]xml'
+import { Route as SitemapEpisodesDotxmlRouteImport } from './routes/sitemap-episodes[.]xml'
+import { Route as SitemapCoreDotxmlRouteImport } from './routes/sitemap-core[.]xml'
 import { Route as SinhalaSubtitleServiceRouteImport } from './routes/sinhala-subtitle-service'
-import { Route as MoviesRouteImport } from './routes/movies'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as ManageAdminRouteImport } from './routes/manage-admin'
 import { Route as LatestRouteImport } from './routes/latest'
+import { Route as DmcaRouteImport } from './routes/dmca'
+import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as VerifyAdRouteImport } from './routes/VerifyAd'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TvSeriesIndexRouteImport } from './routes/tv-series/index'
+import { Route as MoviesIndexRouteImport } from './routes/movies/index'
+import { Route as ToolsSubtitleSyncRouteImport } from './routes/tools/subtitle-sync'
+import { Route as MoviesSlugRouteImport } from './routes/movies/$slug'
 import { Route as GenresGenreRouteImport } from './routes/genres.$genre'
 import { Route as EpisodeIdRouteImport } from './routes/episode.$id'
 import { Route as ContentIdRouteImport } from './routes/content.$id'
 import { Route as ApiOgRouteImport } from './routes/api.og'
+import { Route as ApiLogDownloadRouteImport } from './routes/api.log-download'
 import { Route as ApiDownloadLinkRouteImport } from './routes/api.download-link'
+import { Route as ApiDownloadRouteImport } from './routes/api.download'
 import { Route as ApiAdvertisingRequestRouteImport } from './routes/api.advertising-request'
+import { Route as TvSeriesSlugIndexRouteImport } from './routes/tv-series/$slug/index'
+import { Route as TvSeriesSlugEpRouteImport } from './routes/tv-series/$slug/$ep'
 
-const TvSeriesRoute = TvSeriesRouteImport.update({
-  id: '/tv-series',
-  path: '/tv-series',
+const RootSlugRoute = RootSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -35,9 +56,24 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
+const SitemapSeriesDotxmlRoute = SitemapSeriesDotxmlRouteImport.update({
+  id: '/sitemap-series.xml',
+  path: '/sitemap-series.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapMoviesDotxmlRoute = SitemapMoviesDotxmlRouteImport.update({
+  id: '/sitemap-movies.xml',
+  path: '/sitemap-movies.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapEpisodesDotxmlRoute = SitemapEpisodesDotxmlRouteImport.update({
+  id: '/sitemap-episodes.xml',
+  path: '/sitemap-episodes.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapCoreDotxmlRoute = SitemapCoreDotxmlRouteImport.update({
+  id: '/sitemap-core.xml',
+  path: '/sitemap-core.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SinhalaSubtitleServiceRoute = SinhalaSubtitleServiceRouteImport.update({
@@ -45,9 +81,14 @@ const SinhalaSubtitleServiceRoute = SinhalaSubtitleServiceRouteImport.update({
   path: '/sinhala-subtitle-service',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MoviesRoute = MoviesRouteImport.update({
-  id: '/movies',
-  path: '/movies',
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManageAdminRoute = ManageAdminRouteImport.update({
@@ -60,6 +101,21 @@ const LatestRoute = LatestRouteImport.update({
   path: '/latest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DmcaRoute = DmcaRouteImport.update({
+  id: '/dmca',
+  path: '/dmca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerifyAdRoute = VerifyAdRouteImport.update({
   id: '/VerifyAd',
   path: '/VerifyAd',
@@ -68,6 +124,26 @@ const VerifyAdRoute = VerifyAdRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TvSeriesIndexRoute = TvSeriesIndexRouteImport.update({
+  id: '/tv-series/',
+  path: '/tv-series/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoviesIndexRoute = MoviesIndexRouteImport.update({
+  id: '/movies/',
+  path: '/movies/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolsSubtitleSyncRoute = ToolsSubtitleSyncRouteImport.update({
+  id: '/tools/subtitle-sync',
+  path: '/tools/subtitle-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoviesSlugRoute = MoviesSlugRouteImport.update({
+  id: '/movies/$slug',
+  path: '/movies/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GenresGenreRoute = GenresGenreRouteImport.update({
@@ -90,9 +166,19 @@ const ApiOgRoute = ApiOgRouteImport.update({
   path: '/api/og',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLogDownloadRoute = ApiLogDownloadRouteImport.update({
+  id: '/api/log-download',
+  path: '/api/log-download',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDownloadLinkRoute = ApiDownloadLinkRouteImport.update({
   id: '/api/download-link',
   path: '/api/download-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDownloadRoute = ApiDownloadRouteImport.update({
+  id: '/api/download',
+  path: '/api/download',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdvertisingRequestRoute = ApiAdvertisingRequestRouteImport.update({
@@ -100,138 +186,267 @@ const ApiAdvertisingRequestRoute = ApiAdvertisingRequestRouteImport.update({
   path: '/api/advertising-request',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TvSeriesSlugIndexRoute = TvSeriesSlugIndexRouteImport.update({
+  id: '/tv-series/$slug/',
+  path: '/tv-series/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TvSeriesSlugEpRoute = TvSeriesSlugEpRouteImport.update({
+  id: '/tv-series/$slug/$ep',
+  path: '/tv-series/$slug/$ep',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
+  '/$slug': typeof RootSlugRoute
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
+  '/about': typeof AboutRoute
+  '/cookies': typeof CookiesRoute
+  '/dmca': typeof DmcaRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
-  '/movies': typeof MoviesRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/search': typeof SearchRoute
   '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
+  '/sitemap-core.xml': typeof SitemapCoreDotxmlRoute
+  '/sitemap-episodes.xml': typeof SitemapEpisodesDotxmlRoute
+  '/sitemap-movies.xml': typeof SitemapMoviesDotxmlRoute
+  '/sitemap-series.xml': typeof SitemapSeriesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/tv-series': typeof TvSeriesRoute
+  '/support': typeof SupportRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
+  '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
+  '/api/log-download': typeof ApiLogDownloadRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
   '/episode/$id': typeof EpisodeIdRoute
   '/genres/$genre': typeof GenresGenreRoute
+  '/movies/$slug': typeof MoviesSlugRoute
+  '/tools/subtitle-sync': typeof ToolsSubtitleSyncRoute
+  '/movies/': typeof MoviesIndexRoute
+  '/tv-series/': typeof TvSeriesIndexRoute
+  '/tv-series/$slug/$ep': typeof TvSeriesSlugEpRoute
+  '/tv-series/$slug/': typeof TvSeriesSlugIndexRoute
 }
 export interface FileRoutesByTo {
+  '/$slug': typeof RootSlugRoute
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
+  '/about': typeof AboutRoute
+  '/cookies': typeof CookiesRoute
+  '/dmca': typeof DmcaRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
-  '/movies': typeof MoviesRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/search': typeof SearchRoute
   '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
+  '/sitemap-core.xml': typeof SitemapCoreDotxmlRoute
+  '/sitemap-episodes.xml': typeof SitemapEpisodesDotxmlRoute
+  '/sitemap-movies.xml': typeof SitemapMoviesDotxmlRoute
+  '/sitemap-series.xml': typeof SitemapSeriesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/tv-series': typeof TvSeriesRoute
+  '/support': typeof SupportRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
+  '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
+  '/api/log-download': typeof ApiLogDownloadRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
   '/episode/$id': typeof EpisodeIdRoute
   '/genres/$genre': typeof GenresGenreRoute
+  '/movies/$slug': typeof MoviesSlugRoute
+  '/tools/subtitle-sync': typeof ToolsSubtitleSyncRoute
+  '/movies': typeof MoviesIndexRoute
+  '/tv-series': typeof TvSeriesIndexRoute
+  '/tv-series/$slug/$ep': typeof TvSeriesSlugEpRoute
+  '/tv-series/$slug': typeof TvSeriesSlugIndexRoute
 }
 export interface FileRoutesById {
+  '/$slug': typeof RootSlugRoute
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
+  '/about': typeof AboutRoute
+  '/cookies': typeof CookiesRoute
+  '/dmca': typeof DmcaRoute
   '/latest': typeof LatestRoute
   '/manage-admin': typeof ManageAdminRoute
-  '/movies': typeof MoviesRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
   '/search': typeof SearchRoute
   '/sinhala-subtitle-service': typeof SinhalaSubtitleServiceRoute
+  '/sitemap-core.xml': typeof SitemapCoreDotxmlRoute
+  '/sitemap-episodes.xml': typeof SitemapEpisodesDotxmlRoute
+  '/sitemap-movies.xml': typeof SitemapMoviesDotxmlRoute
+  '/sitemap-series.xml': typeof SitemapSeriesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/tv-series': typeof TvSeriesRoute
+  '/support': typeof SupportRoute
   '/api/advertising-request': typeof ApiAdvertisingRequestRoute
+  '/api/download': typeof ApiDownloadRoute
   '/api/download-link': typeof ApiDownloadLinkRoute
+  '/api/log-download': typeof ApiLogDownloadRoute
   '/api/og': typeof ApiOgRoute
   '/content/$id': typeof ContentIdRoute
   '/episode/$id': typeof EpisodeIdRoute
   '/genres/$genre': typeof GenresGenreRoute
+  '/movies/$slug': typeof MoviesSlugRoute
+  '/tools/subtitle-sync': typeof ToolsSubtitleSyncRoute
+  '/movies/': typeof MoviesIndexRoute
+  '/tv-series/': typeof TvSeriesIndexRoute
+  '/tv-series/$slug/$ep': typeof TvSeriesSlugEpRoute
+  '/tv-series/$slug/': typeof TvSeriesSlugIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/$slug'
     | '/'
     | '/VerifyAd'
+    | '/about'
+    | '/cookies'
+    | '/dmca'
     | '/latest'
     | '/manage-admin'
-    | '/movies'
+    | '/privacy-policy'
     | '/search'
     | '/sinhala-subtitle-service'
+    | '/sitemap-core.xml'
+    | '/sitemap-episodes.xml'
+    | '/sitemap-movies.xml'
+    | '/sitemap-series.xml'
     | '/sitemap.xml'
-    | '/tv-series'
+    | '/support'
     | '/api/advertising-request'
+    | '/api/download'
     | '/api/download-link'
+    | '/api/log-download'
     | '/api/og'
     | '/content/$id'
     | '/episode/$id'
     | '/genres/$genre'
+    | '/movies/$slug'
+    | '/tools/subtitle-sync'
+    | '/movies/'
+    | '/tv-series/'
+    | '/tv-series/$slug/$ep'
+    | '/tv-series/$slug/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/$slug'
     | '/'
     | '/VerifyAd'
+    | '/about'
+    | '/cookies'
+    | '/dmca'
     | '/latest'
     | '/manage-admin'
-    | '/movies'
+    | '/privacy-policy'
     | '/search'
     | '/sinhala-subtitle-service'
+    | '/sitemap-core.xml'
+    | '/sitemap-episodes.xml'
+    | '/sitemap-movies.xml'
+    | '/sitemap-series.xml'
     | '/sitemap.xml'
-    | '/tv-series'
+    | '/support'
     | '/api/advertising-request'
+    | '/api/download'
     | '/api/download-link'
+    | '/api/log-download'
     | '/api/og'
     | '/content/$id'
     | '/episode/$id'
     | '/genres/$genre'
+    | '/movies/$slug'
+    | '/tools/subtitle-sync'
+    | '/movies'
+    | '/tv-series'
+    | '/tv-series/$slug/$ep'
+    | '/tv-series/$slug'
   id:
     | '__root__'
+    | '/$slug'
     | '/'
     | '/VerifyAd'
+    | '/about'
+    | '/cookies'
+    | '/dmca'
     | '/latest'
     | '/manage-admin'
-    | '/movies'
+    | '/privacy-policy'
     | '/search'
     | '/sinhala-subtitle-service'
+    | '/sitemap-core.xml'
+    | '/sitemap-episodes.xml'
+    | '/sitemap-movies.xml'
+    | '/sitemap-series.xml'
     | '/sitemap.xml'
-    | '/tv-series'
+    | '/support'
     | '/api/advertising-request'
+    | '/api/download'
     | '/api/download-link'
+    | '/api/log-download'
     | '/api/og'
     | '/content/$id'
     | '/episode/$id'
     | '/genres/$genre'
+    | '/movies/$slug'
+    | '/tools/subtitle-sync'
+    | '/movies/'
+    | '/tv-series/'
+    | '/tv-series/$slug/$ep'
+    | '/tv-series/$slug/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  RootSlugRoute: typeof RootSlugRoute
   IndexRoute: typeof IndexRoute
   VerifyAdRoute: typeof VerifyAdRoute
+  AboutRoute: typeof AboutRoute
+  CookiesRoute: typeof CookiesRoute
+  DmcaRoute: typeof DmcaRoute
   LatestRoute: typeof LatestRoute
   ManageAdminRoute: typeof ManageAdminRoute
-  MoviesRoute: typeof MoviesRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   SearchRoute: typeof SearchRoute
   SinhalaSubtitleServiceRoute: typeof SinhalaSubtitleServiceRoute
+  SitemapCoreDotxmlRoute: typeof SitemapCoreDotxmlRoute
+  SitemapEpisodesDotxmlRoute: typeof SitemapEpisodesDotxmlRoute
+  SitemapMoviesDotxmlRoute: typeof SitemapMoviesDotxmlRoute
+  SitemapSeriesDotxmlRoute: typeof SitemapSeriesDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  TvSeriesRoute: typeof TvSeriesRoute
+  SupportRoute: typeof SupportRoute
   ApiAdvertisingRequestRoute: typeof ApiAdvertisingRequestRoute
+  ApiDownloadRoute: typeof ApiDownloadRoute
   ApiDownloadLinkRoute: typeof ApiDownloadLinkRoute
+  ApiLogDownloadRoute: typeof ApiLogDownloadRoute
   ApiOgRoute: typeof ApiOgRoute
   ContentIdRoute: typeof ContentIdRoute
   EpisodeIdRoute: typeof EpisodeIdRoute
   GenresGenreRoute: typeof GenresGenreRoute
+  MoviesSlugRoute: typeof MoviesSlugRoute
+  ToolsSubtitleSyncRoute: typeof ToolsSubtitleSyncRoute
+  MoviesIndexRoute: typeof MoviesIndexRoute
+  TvSeriesIndexRoute: typeof TvSeriesIndexRoute
+  TvSeriesSlugEpRoute: typeof TvSeriesSlugEpRoute
+  TvSeriesSlugIndexRoute: typeof TvSeriesSlugIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/tv-series': {
-      id: '/tv-series'
-      path: '/tv-series'
-      fullPath: '/tv-series'
-      preLoaderRoute: typeof TvSeriesRouteImport
+    '/$slug': {
+      id: '/$slug'
+      path: '/$slug'
+      fullPath: '/$slug'
+      preLoaderRoute: typeof RootSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -241,11 +456,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
+    '/sitemap-series.xml': {
+      id: '/sitemap-series.xml'
+      path: '/sitemap-series.xml'
+      fullPath: '/sitemap-series.xml'
+      preLoaderRoute: typeof SitemapSeriesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-movies.xml': {
+      id: '/sitemap-movies.xml'
+      path: '/sitemap-movies.xml'
+      fullPath: '/sitemap-movies.xml'
+      preLoaderRoute: typeof SitemapMoviesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-episodes.xml': {
+      id: '/sitemap-episodes.xml'
+      path: '/sitemap-episodes.xml'
+      fullPath: '/sitemap-episodes.xml'
+      preLoaderRoute: typeof SitemapEpisodesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-core.xml': {
+      id: '/sitemap-core.xml'
+      path: '/sitemap-core.xml'
+      fullPath: '/sitemap-core.xml'
+      preLoaderRoute: typeof SitemapCoreDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sinhala-subtitle-service': {
@@ -255,11 +491,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SinhalaSubtitleServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/movies': {
-      id: '/movies'
-      path: '/movies'
-      fullPath: '/movies'
-      preLoaderRoute: typeof MoviesRouteImport
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manage-admin': {
@@ -276,6 +519,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LatestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dmca': {
+      id: '/dmca'
+      path: '/dmca'
+      fullPath: '/dmca'
+      preLoaderRoute: typeof DmcaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/VerifyAd': {
       id: '/VerifyAd'
       path: '/VerifyAd'
@@ -288,6 +552,34 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tv-series/': {
+      id: '/tv-series/'
+      path: '/tv-series'
+      fullPath: '/tv-series/'
+      preLoaderRoute: typeof TvSeriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/movies/': {
+      id: '/movies/'
+      path: '/movies'
+      fullPath: '/movies/'
+      preLoaderRoute: typeof MoviesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/subtitle-sync': {
+      id: '/tools/subtitle-sync'
+      path: '/tools/subtitle-sync'
+      fullPath: '/tools/subtitle-sync'
+      preLoaderRoute: typeof ToolsSubtitleSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/movies/$slug': {
+      id: '/movies/$slug'
+      path: '/movies/$slug'
+      fullPath: '/movies/$slug'
+      preLoaderRoute: typeof MoviesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/genres/$genre': {
@@ -318,11 +610,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/log-download': {
+      id: '/api/log-download'
+      path: '/api/log-download'
+      fullPath: '/api/log-download'
+      preLoaderRoute: typeof ApiLogDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/download-link': {
       id: '/api/download-link'
       path: '/api/download-link'
       fullPath: '/api/download-link'
       preLoaderRoute: typeof ApiDownloadLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/download': {
+      id: '/api/download'
+      path: '/api/download'
+      fullPath: '/api/download'
+      preLoaderRoute: typeof ApiDownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/advertising-request': {
@@ -332,25 +638,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdvertisingRequestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tv-series/$slug/': {
+      id: '/tv-series/$slug/'
+      path: '/tv-series/$slug'
+      fullPath: '/tv-series/$slug/'
+      preLoaderRoute: typeof TvSeriesSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tv-series/$slug/$ep': {
+      id: '/tv-series/$slug/$ep'
+      path: '/tv-series/$slug/$ep'
+      fullPath: '/tv-series/$slug/$ep'
+      preLoaderRoute: typeof TvSeriesSlugEpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  RootSlugRoute: RootSlugRoute,
   IndexRoute: IndexRoute,
   VerifyAdRoute: VerifyAdRoute,
+  AboutRoute: AboutRoute,
+  CookiesRoute: CookiesRoute,
+  DmcaRoute: DmcaRoute,
   LatestRoute: LatestRoute,
   ManageAdminRoute: ManageAdminRoute,
-  MoviesRoute: MoviesRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   SearchRoute: SearchRoute,
   SinhalaSubtitleServiceRoute: SinhalaSubtitleServiceRoute,
+  SitemapCoreDotxmlRoute: SitemapCoreDotxmlRoute,
+  SitemapEpisodesDotxmlRoute: SitemapEpisodesDotxmlRoute,
+  SitemapMoviesDotxmlRoute: SitemapMoviesDotxmlRoute,
+  SitemapSeriesDotxmlRoute: SitemapSeriesDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  TvSeriesRoute: TvSeriesRoute,
+  SupportRoute: SupportRoute,
   ApiAdvertisingRequestRoute: ApiAdvertisingRequestRoute,
+  ApiDownloadRoute: ApiDownloadRoute,
   ApiDownloadLinkRoute: ApiDownloadLinkRoute,
+  ApiLogDownloadRoute: ApiLogDownloadRoute,
   ApiOgRoute: ApiOgRoute,
   ContentIdRoute: ContentIdRoute,
   EpisodeIdRoute: EpisodeIdRoute,
   GenresGenreRoute: GenresGenreRoute,
+  MoviesSlugRoute: MoviesSlugRoute,
+  ToolsSubtitleSyncRoute: ToolsSubtitleSyncRoute,
+  MoviesIndexRoute: MoviesIndexRoute,
+  TvSeriesIndexRoute: TvSeriesIndexRoute,
+  TvSeriesSlugEpRoute: TvSeriesSlugEpRoute,
+  TvSeriesSlugIndexRoute: TvSeriesSlugIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

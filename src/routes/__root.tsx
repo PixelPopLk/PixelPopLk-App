@@ -8,30 +8,26 @@ import {
   Scripts,
   useLocation,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PwaInstallPrompt } from "../components/PwaInstallPrompt";
+import { FloatingBottomNav } from "../components/FloatingBottomNav";
 
 const CLICK_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-const CLICK_AD_COOLDOWN_MS = 20_000;
+const CLICK_AD_COOLDOWN_MS = 7_000;
 const POPUNDER_SCRIPT_URL = "https://aarems.org/1/bbbc3f25184505e76457cefd0de317f0";
-// Shared with Sidebar.tsx so one click cannot open two sponsor tabs.
 const LAST_CLICK_AD_STORAGE_KEY = "pxl_sidebar_last_ad_time";
 
-function isDownloadPagePath(pathname: string) {
+function isAdFreePath(pathname: string) {
   return (
-    pathname.startsWith("/content/") ||
-    pathname.startsWith("/episode/") ||
-    pathname === "/VerifyAd" ||
-    pathname.startsWith("/VerifyAd/") ||
-    pathname === "/verify.html"
+    pathname === "/manage-admin" ||
+    pathname.startsWith("/manage-admin/") ||
+    pathname === "/dmca" ||
+    pathname.startsWith("/dmca/") ||
+    pathname === "/sinhala-subtitle-service"
   );
-}
-
-function getClickAdUrl() {
-  return CLICK_AD_URL;
 }
 
 function NotFoundComponent() {
@@ -46,7 +42,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-full bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-glow transition hover:opacity-95"
           >
             Go home
           </Link>
@@ -88,13 +84,13 @@ function ErrorComponent({ error }: { error: Error; reset: () => void }) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => window.location.reload()}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 cursor-pointer"
           >
             Refresh Page
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-full border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent"
           >
             Go home
           </a>
@@ -105,8 +101,6 @@ function ErrorComponent({ error }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  // Cache public SSR HTML at the edge. Private/admin/search/API responses are
-  // explicitly excluded so user-specific data is never shared.
   headers: ({ matches }) => {
     const pathname = matches.at(-1)?.pathname ?? "/";
     const isPrivateOrDynamic =
@@ -119,7 +113,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         "Cache-Control": "no-store",
         "CDN-Cache-Control": "no-store",
         "X-Robots-Tag": "noindex, nofollow",
-      };
+      } as Record<string, string>;
     }
 
     return {
@@ -127,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         "public, max-age=300, stale-while-revalidate=86400, stale-if-error=86400",
       "CDN-Cache-Control":
         "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=86400",
-    };
+    } as Record<string, string>;
   },
   head: () => ({
     meta: [
@@ -143,6 +137,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/logo.png" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "alternate", type: "text/plain", href: "/llms.txt", title: "LLM Information" },
+      { rel: "preconnect", href: "https://image.tmdb.org", crossOrigin: "anonymous" },
+      { rel: "dns-prefetch", href: "https://image.tmdb.org" },
       { rel: "stylesheet", href: appCss },
     ],
   }),
@@ -155,14 +151,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "PixelPopLK",
-  "alternateName": ["PixelPop LK", "සිංහල උපසිරැසි", "Sinhala Subtitles"],
-  "url": "https://pixelpoplk.pages.dev",
-  "description": "Free Sinhala subtitles (.srt / .zip) for movies and TV series in Sri Lanka. Curated, fast, and direct or Telegram downloads.",
-  "inLanguage": ["en", "si"],
-  "potentialAction": {
+  name: "PixelPopLK",
+  alternateName: ["PixelPop LK", "සිංහල උපසිරැසි", "Sinhala Subtitles"],
+  url: "https://pixelpoplk.pages.dev",
+  description:
+    "Free Sinhala subtitles (.srt / .zip) for movies and TV series in Sri Lanka. Curated, fast, and direct or Telegram downloads.",
+  inLanguage: ["en", "si"],
+  potentialAction: {
     "@type": "SearchAction",
-    "target": "https://pixelpoplk.pages.dev/search?q={search_term_string}",
+    target: "https://pixelpoplk.pages.dev/search?q={search_term_string}",
     "query-input": "required name=search_term_string",
   },
 };
@@ -189,10 +186,17 @@ function RootShell({ children }: { children: ReactNode }) {
         />
         <HeadContent />
 
-        {/* Google Tag Manager */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-N7SMDX72');",
+            __html: `
+              window.addEventListener('load', function() {
+                var loadGtm = function() {
+                  (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-N7SMDX72');
+                };
+                if ('requestIdleCallback' in window) { requestIdleCallback(loadGtm, { timeout: 2500 }); }
+                else { setTimeout(loadGtm, 1200); }
+              });
+            `,
           }}
         />
 
@@ -239,7 +243,6 @@ function RootShell({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        {/* Google Tag Manager (noscript) */}
         <noscript>
           <iframe
             src="https://www.googletagmanager.com/ns.html?id=GTM-N7SMDX72"
@@ -251,7 +254,6 @@ function RootShell({ children }: { children: ReactNode }) {
         </noscript>
         {children}
         <Scripts />
-
       </body>
     </html>
   );
@@ -260,13 +262,10 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const location = useLocation();
-  const isAdminPage =
-    location.pathname === "/manage-admin" ||
-    location.pathname.startsWith("/manage-admin/");
-  const isDownloadPage = isDownloadPagePath(location.pathname);
-  const isServicePage = location.pathname === "/sinhala-subtitle-service";
-  const [adBlockDetected, setAdBlockDetected] = useState(false);
+  const isAdFree = isAdFreePath(location.pathname);
 
+  // Load popunder on all public pages (excluding admin, DMCA, and paid service pages).
+  // If navigating into an ad-free page after popunder loaded, do a clean replace to clear global listeners.
   useEffect(() => {
     const isSearchBot =
       typeof navigator !== "undefined" &&
@@ -275,127 +274,15 @@ function RootComponent() {
           navigator.userAgent,
         ));
 
-    if (isAdminPage || isSearchBot) {
-      setAdBlockDetected(false);
-      return;
-    }
-
-    let cancelled = false;
-    let baitScript: HTMLScriptElement | null = null;
-
-    // 1. CSS bait check (catches cosmetic adblockers & adblock browsers)
-    const baitClasses = [
-      "adsbox",
-      "ad-placement",
-      "ad-banner",
-      "adsbygoogle",
-      "text-ad",
-      "ad-unit",
-      "ad-slot",
-      "advertisement",
-      "sponsored-content",
-    ];
-    const baits = baitClasses.map((className) => {
-      const bait = document.createElement("div");
-      bait.className = className;
-      bait.setAttribute("aria-hidden", "true");
-      bait.style.cssText =
-        "position:absolute;top:-10000px;left:-10000px;width:10px;height:10px;pointer-events:none;";
-      document.body.appendChild(bait);
-      return bait;
-    });
-
-    const confirmSameOriginOnline = async () => {
-      try {
-        const selfCheck = await fetch("/robots.txt", {
-          method: "HEAD",
-          cache: "no-store",
-        });
-        return selfCheck.ok;
-      } catch {
-        // Network itself is down — do not falsely lock out normal visitors.
-        return false;
-      }
-    };
-
-    const detectAdBlocker = async () => {
-      const hiddenBaitCount = baits.filter((bait) => {
-        const style = window.getComputedStyle(bait);
-        const rect = bait.getBoundingClientRect();
-        return (
-          bait.offsetHeight === 0 ||
-          bait.offsetWidth === 0 ||
-          rect.width === 0 ||
-          rect.height === 0 ||
-          style.display === "none" ||
-          style.visibility === "hidden" ||
-          style.visibility === "collapse"
-        );
-      }).length;
-
-      baits.forEach((bait) => bait.remove());
-      if (cancelled) return;
-
-      if (hiddenBaitCount >= 2) {
-        setAdBlockDetected(true);
-        return;
-      }
-
-      // 2. Same-origin /ads.js bait script check (catches uBlock Origin, AdGuard, Brave Shields, etc.)
-      // Avoids external ad-domain probes so normal ISP/DNS/network conditions never cause false positives.
-      if (navigator.onLine) {
-        const win = window as Window & { __pxlAdBaitLoaded?: boolean };
-        win.__pxlAdBaitLoaded = false;
-
-        const scriptLoaded = await new Promise<boolean>((resolve) => {
-          const script = document.createElement("script");
-          baitScript = script;
-          script.src = `/ads.js?t=${Date.now()}`;
-          script.async = true;
-          script.onload = () => resolve(win.__pxlAdBaitLoaded === true);
-          script.onerror = () => resolve(false);
-          document.head.appendChild(script);
-        });
-
-        baitScript?.remove();
-        baitScript = null;
-        if (cancelled) return;
-
-        if (scriptLoaded) {
-          setAdBlockDetected(false);
-        } else if (await confirmSameOriginOnline()) {
-          if (!cancelled) setAdBlockDetected(true);
-        }
-      }
-    };
-
-    const timer = window.setTimeout(() => {
-      void detectAdBlocker();
-    }, 500);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      baits.forEach((bait) => bait.remove());
-      baitScript?.remove();
-    };
-  }, [isAdminPage, location.pathname]);
-
-  // Load the popunder script on non-download public pages; if a user navigates
-  // via SPA routing from a popunder page into a download page, reload once so
-  // third-party global click listeners from the popunder script are cleared.
-  useEffect(() => {
     const win = window as Window & { __pxlPopunderLoaded?: boolean };
 
-    if ((isDownloadPage || isServicePage) && win.__pxlPopunderLoaded) {
-      // Clear the popunder script's global click listeners by performing a clean
-      // hard navigation to the target download URL (never reload(), which can race to "/").
+    if (isAdFree && win.__pxlPopunderLoaded) {
       win.__pxlPopunderLoaded = false;
       window.location.replace(location.href);
       return;
     }
 
-    if (isAdminPage || isDownloadPage || isServicePage || adBlockDetected) return;
+    if (isAdFree || isSearchBot) return;
 
     const existing = document.querySelector(`script[src="${POPUNDER_SCRIPT_URL}"]`);
     if (existing) {
@@ -403,33 +290,29 @@ function RootComponent() {
       return;
     }
 
-    win.__pxlPopunderLoaded = true;
-    const script = document.createElement("script");
-    script.src = POPUNDER_SCRIPT_URL;
-    script.setAttribute("data-cfasync", "false");
-    script.async = true;
-    document.body.appendChild(script);
-  }, [isAdminPage, isDownloadPage, isServicePage, adBlockDetected, location.href]);
+    const timer = window.setTimeout(() => {
+      if (document.querySelector(`script[src="${POPUNDER_SCRIPT_URL}"]`)) return;
+      win.__pxlPopunderLoaded = true;
+      const script = document.createElement("script");
+      script.src = POPUNDER_SCRIPT_URL;
+      script.setAttribute("data-cfasync", "false");
+      script.async = true;
+      document.body.appendChild(script);
+    }, 600);
 
-  // Open a smartlink for eligible site clicks on download/movie/episode pages only,
-  // with a shared 20-second cooldown. Sidebar.tsx uses the same storage key.
+    return () => window.clearTimeout(timer);
+  }, [isAdFree, location.href]);
+
+  // Global click ad on non-download buttons/links with a 7-second cooldown (excluded on DMCA & admin).
   useEffect(() => {
-    if (isAdminPage || !isDownloadPage || adBlockDetected) return;
+    if (isAdFree) return;
 
     const handleGlobalClick = (event: MouseEvent) => {
-      if (
-        window.location.pathname === "/manage-admin" ||
-        window.location.pathname.startsWith("/manage-admin/") ||
-        !isDownloadPagePath(window.location.pathname)
-      ) {
-        return;
-      }
+      if (isAdFreePath(window.location.pathname)) return;
 
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      // Download buttons have their own ad flow. Exclude them from the
-      // site-wide smartlink popup, including clicks on nested button content.
       if (
         target.closest(
           '[data-download="true"], [data-download], [data-download-zone="true"], [data-no-ad="true"], a[download]',
@@ -442,7 +325,7 @@ function RootComponent() {
         '[role="dialog"], [role="alertdialog"], [aria-modal="true"], ' +
           ".modal, .dialog, .popup, [data-radix-dialog-content], " +
           "[data-sonner-toast], [data-toast], .toast, [role='alert'], " +
-          '[class*="overlay"], [class*="backdrop"], [data-no-ad="true"]',
+          '[class*="overlay"], [class*="backdrop"]',
       );
       if (isInsidePopup) return;
 
@@ -453,18 +336,12 @@ function RootComponent() {
 
       const linkElement = clickable.closest("a") as HTMLAnchorElement | null;
       const targetUrl = linkElement?.href ?? null;
-
       if (targetUrl) {
         try {
           const targetPath = new URL(targetUrl, window.location.href).pathname;
-          if (
-            targetPath === "/manage-admin" ||
-            targetPath.startsWith("/manage-admin/")
-          ) {
-            return;
-          }
+          if (isAdFreePath(targetPath)) return;
         } catch {
-          // Ignore malformed link targets and continue with the normal checks.
+          /* ignore malformed targets */
         }
       }
 
@@ -476,53 +353,21 @@ function RootComponent() {
         }
         localStorage.setItem(LAST_CLICK_AD_STORAGE_KEY, String(now));
       } catch {
-        // If storage is disabled, the popup is still only attempted on a click.
+        /* ignore storage errors */
       }
 
-      // The real click keeps this user-initiated. Do not disguise or proxy the
-      // destination: extensions may still block this URL, which is expected.
-      window.open(getClickAdUrl(), "_blank", "noopener,noreferrer");
+      window.open(CLICK_AD_URL, "_blank", "noopener,noreferrer");
     };
 
     document.addEventListener("click", handleGlobalClick);
     return () => document.removeEventListener("click", handleGlobalClick);
-  }, [isAdminPage, isDownloadPage, adBlockDetected]);
-
-  const retryAfterDisablingGate = () => {
-    window.location.reload();
-  };
-
-  const gateActive = adBlockDetected && !isAdminPage && !isServicePage;
+  }, [isAdFree]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <PwaInstallPrompt />
       <Outlet />
-      {gateActive && (
-        <div
-          className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center overflow-y-auto bg-background/95 px-4 py-8 backdrop-blur-sm"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="adblock-gate-title"
-          aria-describedby="adblock-gate-description"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-2xl">
-            <h2 id="adblock-gate-title" className="text-xl font-bold text-foreground">
-              Adblocker Detected!
-            </h2>
-            <p id="adblock-gate-description" className="mt-3 text-sm leading-6 text-muted-foreground">
-              කරුණාකර Adblocker ඕෆ් කර නැවත උත්සාහ කරන්න. (Please disable your adblocker to support free subtitles.)
-            </p>
-            <button
-              type="button"
-              onClick={retryAfterDisablingGate}
-              className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
-            >
-              නැවත උත්සාහ කරන්න
-            </button>
-          </div>
-        </div>
-      )}
+      <FloatingBottomNav />
     </QueryClientProvider>
   );
 }
