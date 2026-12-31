@@ -12,16 +12,6 @@ interface DownloadButtonProps {
   compact?: boolean;
 }
 
-function triggerFileDownload(href: string) {
-  const a = document.createElement("a");
-  a.href = href;
-  a.setAttribute("download", "");
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-}
-
 export function DownloadButton({
   subtitleId,
   title = "Subtitle",
@@ -68,8 +58,11 @@ export function DownloadButton({
     e.stopPropagation();
     setErrorMsg("");
 
-    // Open Ad URL immediately in a new tab on click
-    window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+    // The sponsor tab is only part of the direct-download flow.
+    // Telegram should open its destination without an unrelated ad redirect.
+    if (normalizedVariant === "direct") {
+      window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+    }
 
     let targetUrl = signedUrl;
     if (!targetUrl) {
@@ -98,11 +91,10 @@ export function DownloadButton({
     }
 
     setStatus("done");
-    if (normalizedVariant === "telegram") {
-      window.location.assign(targetUrl);
-    } else {
-      triggerFileDownload(targetUrl);
-    }
+    // Follow the same-origin endpoint; it returns a 302 to either the
+    // Telegram destination or a file URL with Content-Disposition: attachment.
+    // This is more reliable than an <a download> across a cross-origin redirect.
+    window.location.assign(targetUrl);
 
     window.setTimeout(() => {
       setStatus((prev) => (prev === "done" ? "idle" : prev));
