@@ -62,9 +62,8 @@ export function DownloadButton({
 
     if (status === "starting" || status === "done") return;
 
-    // Direct downloads use a two-step popunder flow:
-    // first click opens the sponsor tab; the next click starts the download.
-    // Telegram navigation never passes through the sponsor flow.
+    // Both direct downloads and Telegram use the same two-step sponsor flow:
+    // first click opens the sponsor tab; the next click performs the action.
     if (sessionStorage.getItem(DIRECT_AD_CYCLE_KEY) !== "1") {
       window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
       sessionStorage.setItem(DIRECT_AD_CYCLE_KEY, "1");
@@ -138,7 +137,7 @@ export function DownloadButton({
         ) : (
           <Download className="w-3.5 h-3.5" />
         )}
-        <span>{adOpened ? "Tap again to download" : label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
+        <span>{adOpened ? "Tap again to continue" : label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
       </button>
     );
   }
@@ -178,7 +177,7 @@ export function DownloadButton({
                 ? "Opening Telegram..."
                 : "Downloading Subtitle..."
               : adOpened
-                ? "Ad opened — tap again to download"
+                ? "Ad opened — tap again to continue"
                 : label ||
                   (normalizedVariant === "telegram"
                     ? "Telegram Video / Link"
