@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Download, Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
-const DIRECT_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
-
 interface DownloadButtonProps {
   subtitleId: string | number;
   title?: string;
@@ -67,9 +65,6 @@ export function DownloadButton({
   const handleClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     setErrorMsg("");
-
-    // Open Ad URL immediately in a new tab on click
-    window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
 
     let targetUrl = signedUrl;
     if (!targetUrl) {
