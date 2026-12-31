@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { Menu, Search, X, ArrowLeft, Sun, Moon } from "lucide-react";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
@@ -61,15 +62,32 @@ export function Navbar({
     return true;
   });
 
-  const toggleTheme = () => {
-    if (isDark) {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-      setIsDark(false);
+  const toggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const nextIsDark = !isDark;
+    const root = document.documentElement;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    root.style.setProperty("--theme-origin-x", `${bounds.left + bounds.width / 2}px`);
+    root.style.setProperty("--theme-origin-y", `${bounds.top + bounds.height / 2}px`);
+
+    const applyTheme = () => {
+      root.classList.toggle("dark", nextIsDark);
+      localStorage.setItem("theme", nextIsDark ? "dark" : "light");
+      setIsDark(nextIsDark);
+    };
+
+    // Use the browser's compositor-backed View Transition when available.
+    // Keep a synchronous fallback for older browsers and reduced-motion users.
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const viewTransitionDocument = document as Document & {
+      startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+    };
+
+    if (!reduceMotion && viewTransitionDocument.startViewTransition) {
+      viewTransitionDocument.startViewTransition(() => {
+        flushSync(applyTheme);
+      });
     } else {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-      setIsDark(true);
+      applyTheme();
     }
   };
 
