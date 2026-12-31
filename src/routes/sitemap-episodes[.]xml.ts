@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { fetchSitemapPayload, renderUrlSetXml, xmlResponse, type SitemapEntry } from "@/lib/sitemap";
 import { SITE_URL } from "@/lib/seo";
-import { withSinhalaSubSuffix } from "@/lib/subtitles";
+import { buildEpisodeSemanticPath } from "@/lib/subtitles";
 
 export const Route = createFileRoute("/sitemap-episodes.xml")({
   server: {
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/sitemap-episodes.xml")({
         const entries: SitemapEntry[] = payload.episodes
           .filter((ep) => Boolean(ep.series_slug && ep.episode_code))
           .map((ep) => ({
-            loc: `${SITE_URL}/tv-series/${withSinhalaSubSuffix(ep.series_slug)}/${ep.episode_code}`,
+            loc: `${SITE_URL}${buildEpisodeSemanticPath(ep.series_slug, Number(ep.episode_code.match(/^s(\d+)e/i)?.[1] || 1), Number(ep.episode_code.match(/e(\d+)$/i)?.[1] || 1))}`,
             lastmod: ep.lastmod || undefined,
             changefreq: "monthly",
             priority: "0.7",

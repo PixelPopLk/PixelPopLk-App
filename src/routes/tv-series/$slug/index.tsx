@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { Calendar, ChevronRight, Home, Layers, PlayCircle, ShieldAlert, Star, Tv } from "lucide-react";
 import { supabase, type SeriesRecord } from "@/integrations/supabase/client";
-import { formatRating, genreBadgeClass, optimizePosterUrl, splitGenres, stripSinhalaSubSuffix, withSinhalaSubSuffix } from "@/lib/subtitles";
+import { buildEpisodeSemanticPath, formatRating, genreBadgeClass, optimizePosterUrl, splitGenres, stripSinhalaSubSuffix, withSinhalaSubSuffix } from "@/lib/subtitles";
 import { buildBreadcrumbSchema, buildSeoDescription, shareImageUrl, SITE_URL } from "@/lib/seo";
 import { Navbar } from "@/components/Navbar";
 import { AdvertisingPromotion } from "@/components/AdvertisingPromotion";
@@ -348,7 +348,7 @@ function SeriesDetailPage() {
             {seasonEpisodes.map((ep) => {
               const epLabel = `S${String(ep.season_num).padStart(2, "0")}E${String(ep.episode_num).padStart(2, "0")}`;
               const epTitle = ep.episode_title || `Episode ${String(ep.episode_num).padStart(2, "0")}`;
-              const epUrl = `/tv-series/${withSinhalaSubSuffix(series.slug)}/${ep.episode_code}`;
+              const epUrl = buildEpisodeSemanticPath(series.slug, ep.season_num, ep.episode_num);
 
               return (
                 <Link

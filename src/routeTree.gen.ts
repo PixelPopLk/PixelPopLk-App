@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as RootSlugRouteImport } from './routes/$slug'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SitemapSeriesDotxmlRouteImport } from './routes/sitemap-series[.]xml'
@@ -40,6 +41,11 @@ import { Route as ApiAdvertisingRequestRouteImport } from './routes/api.advertis
 import { Route as TvSeriesSlugIndexRouteImport } from './routes/tv-series/$slug/index'
 import { Route as TvSeriesSlugEpRouteImport } from './routes/tv-series/$slug/$ep'
 
+const RootSlugRoute = RootSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -192,6 +198,7 @@ const TvSeriesSlugEpRoute = TvSeriesSlugEpRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/$slug': typeof RootSlugRoute
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
   '/about': typeof AboutRoute
@@ -224,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/tv-series/$slug/': typeof TvSeriesSlugIndexRoute
 }
 export interface FileRoutesByTo {
+  '/$slug': typeof RootSlugRoute
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
   '/about': typeof AboutRoute
@@ -256,6 +264,7 @@ export interface FileRoutesByTo {
   '/tv-series/$slug': typeof TvSeriesSlugIndexRoute
 }
 export interface FileRoutesById {
+  '/$slug': typeof RootSlugRoute
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/VerifyAd': typeof VerifyAdRoute
@@ -291,6 +300,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/$slug'
     | '/'
     | '/VerifyAd'
     | '/about'
@@ -323,6 +333,7 @@ export interface FileRouteTypes {
     | '/tv-series/$slug/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/$slug'
     | '/'
     | '/VerifyAd'
     | '/about'
@@ -355,6 +366,7 @@ export interface FileRouteTypes {
     | '/tv-series/$slug'
   id:
     | '__root__'
+    | '/$slug'
     | '/'
     | '/VerifyAd'
     | '/about'
@@ -388,6 +400,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  RootSlugRoute: typeof RootSlugRoute
   IndexRoute: typeof IndexRoute
   VerifyAdRoute: typeof VerifyAdRoute
   AboutRoute: typeof AboutRoute
@@ -422,6 +435,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/$slug': {
+      id: '/$slug'
+      path: '/$slug'
+      fullPath: '/$slug'
+      preLoaderRoute: typeof RootSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/support': {
       id: '/support'
       path: '/support'
@@ -636,6 +656,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  RootSlugRoute: RootSlugRoute,
   IndexRoute: IndexRoute,
   VerifyAdRoute: VerifyAdRoute,
   AboutRoute: AboutRoute,

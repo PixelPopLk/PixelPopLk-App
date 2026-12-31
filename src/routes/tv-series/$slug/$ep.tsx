@@ -11,7 +11,7 @@ import {
   Tv,
 } from "lucide-react";
 import { supabase, type SeriesRecord, type Subtitle } from "@/integrations/supabase/client";
-import { formatRating, genreBadgeClass, optimizePosterUrl, splitGenres, stripSinhalaSubSuffix, withSinhalaSubSuffix } from "@/lib/subtitles";
+import { buildEpisodeSemanticPath, buildEpisodeSemanticSlug, formatRating, genreBadgeClass, optimizePosterUrl, splitGenres, stripSinhalaSubSuffix, withSinhalaSubSuffix } from "@/lib/subtitles";
 import { buildBreadcrumbSchema, buildSeoDescription, shareImageUrl, SITE_URL } from "@/lib/seo";
 import { Navbar } from "@/components/Navbar";
 import { DownloadButton } from "@/components/InstantDownloadButton";
@@ -31,7 +31,7 @@ type EpisodeMini = {
   episode_num: number;
 };
 
-type EpisodePagePayload = {
+export type EpisodePagePayload = {
   series: SeriesRecord;
   episode: Subtitle & { season_num: number; episode_num: number };
   previous_episode: EpisodeMini | null;
@@ -58,15 +58,17 @@ async function fetchEpisodeBySlugAndCode(rawSeriesSlug: string, rawEp: string): 
   if (!normalizedCode) throw notFound();
 
   const baseSeriesSlug = stripSinhalaSubSuffix(rawSeriesSlug);
-  const canonicalSeriesSlug = withSinhalaSubSuffix(baseSeriesSlug);
+  const episodeMatch = normalizedCode.match(/^s(\d{2})e(\d{2,3})$/);
+  if (!episodeMatch) throw notFound();
 
-  if (rawSeriesSlug !== canonicalSeriesSlug || rawEp !== normalizedCode) {
-    throw redirect({
-      to: "/tv-series/$slug/$ep",
-      params: { slug: canonicalSeriesSlug, ep: normalizedCode },
-      statusCode: 301,
-    });
-  }
+  // Permanently move legacy nested episode URLs to the compact root-level URL.
+  throw redirect({
+    to: "/$slug",
+    params: {
+      slug: buildEpisodeSemanticSlug(baseSeriesSlug, Number(episodeMatch[1]), Number(episodeMatch[2])),
+    },
+    statusCode: 301,
+  });
 
   const { data, error } = await supabase.rpc("get_episode_page_data", {
     p_series_slug: baseSeriesSlug,
@@ -108,7 +110,7 @@ export const Route = createFileRoute("/tv-series/$slug/$ep")({
       episode: ep.episode_num,
       episodeTitle: epTitle,
     });
-    const canonicalUrl = `${SITE_URL}/tv-series/${withSinhalaSubSuffix(series.slug)}/${ep.episode_code}`;
+    const canonicalUrl = `${SITE_URL}${buildEpisodeSemanticPath(series.slug, ep.season_num, ep.episode_num)}`;
     const robotsDirective = ep.is_indexable === false ? "noindex, follow" : "index, follow";
 
     return {
@@ -145,8 +147,8 @@ export const Route = createFileRoute("/tv-series/$slug/$ep")({
   ),
 });
 
-function EpisodeDetailPage() {
-  const { series, episode: ep, previous_episode, next_episode, season_episodes } = Route.useLoaderData();
+export function EpisodeDetailView({ payload }: { payload: EpisodePagePayload }) {
+  const { series, episode: ep, previous_episode, next_episode, season_episodes } = payload;
   const [dmcaOpen, setDmcaOpen] = useState(false);
 
   const genres = useMemo(() => splitGenres(ep.genre || series.genre), [ep.genre, series.genre]);
@@ -161,7 +163,7 @@ function EpisodeDetailPage() {
   const epTitle = ep.episode_title || `Episode ${String(ep.episode_num).padStart(2, "0")}`;
   const seriesRouteSlug = withSinhalaSubSuffix(series.slug);
   const seriesUrl = `${SITE_URL}/tv-series/${seriesRouteSlug}`;
-  const canonicalUrl = `${seriesUrl}/${ep.episode_code}`;
+  const canonicalUrl = `${SITE_URL}${buildEpisodeSemanticPath(series.slug, ep.season_num, ep.episode_num)}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -345,8 +347,7 @@ function EpisodeDetailPage() {
               <div className="mt-6 flex items-center justify-between gap-2 p-3 rounded-2xl bg-muted/40 border border-border">
                 {previous_episode ? (
                   <Link
-                    to="/tv-series/$slug/$ep"
-                    params={{ slug: seriesRouteSlug, ep: previous_episode.episode_code }}
+                    to={buildEpisodeSemanticPath(series.slug, previous_episode.season_num, previous_episode.episode_num) as any}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-card border border-border hover:border-primary/40 text-foreground transition"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -367,8 +368,7 @@ function EpisodeDetailPage() {
 
                 {next_episode ? (
                   <Link
-                    to="/tv-series/$slug/$ep"
-                    params={{ slug: seriesRouteSlug, ep: next_episode.episode_code }}
+                    to={buildEpisodeSemanticPath(series.slug, next_episode.season_num, next_episode.episode_num) as any}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-95 transition"
                   >
                     S{String(next_episode.season_num).padStart(2, "0")}E
@@ -424,8 +424,7 @@ function EpisodeDetailPage() {
                 return (
                   <Link
                     key={item.id}
-                    to="/tv-series/$slug/$ep"
-                    params={{ slug: seriesRouteSlug, ep: item.episode_code }}
+                    to={buildEpisodeSemanticPath(series.slug, item.season_num, item.episode_num) as any}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                       isCurrent
                         ? "bg-gradient-primary text-primary-foreground border-transparent shadow-glow"
@@ -453,4 +452,8 @@ function EpisodeDetailPage() {
       <Footer />
     </div>
   );
+}
+
+function EpisodeDetailPage() {
+  return <EpisodeDetailView payload={Route.useLoaderData()} />;
 }

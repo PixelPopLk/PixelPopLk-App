@@ -248,3 +248,13 @@ export function genreBadgeClass(g: string) {
   for (let i = 0; i < g.length; i++) h = (h * 31 + g.charCodeAt(i)) >>> 0;
   return GENRE_PALETTE[h % GENRE_PALETTE.length];
 }
+
+/** Canonical root-level URL for an individual series episode. */
+export function buildEpisodeSemanticSlug(seriesSlug: string, season: number, episode: number): string {
+  const base = stripSinhalaSubSuffix(seriesSlug).replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  return `${base}-s${String(season).padStart(2, "0")}-e${String(episode).padStart(2, "0")}-sinhala-sub`;
+}
+
+export function buildEpisodeSemanticPath(seriesSlug: string, season: number, episode: number): string {
+  return `/${buildEpisodeSemanticSlug(seriesSlug, season, episode)}`;
+}
