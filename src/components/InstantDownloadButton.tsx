@@ -24,6 +24,7 @@ export function DownloadButton({
   const [signedUrl, setSignedUrl] = useState<string>("");
   const [status, setStatus] = useState<"idle" | "starting" | "done" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const [adOpened, setAdOpened] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,10 +59,15 @@ export function DownloadButton({
     e.stopPropagation();
     setErrorMsg("");
 
-    // The sponsor tab is only part of the direct-download flow.
-    // Telegram should open its destination without an unrelated ad redirect.
-    if (normalizedVariant === "direct") {
+    if (status === "starting" || status === "done") return;
+
+    // Direct downloads use a two-step popunder flow:
+    // first click opens the sponsor tab; the next click starts the download.
+    // Telegram navigation never passes through the sponsor flow.
+    if (normalizedVariant === "direct" && !adOpened) {
       window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+      setAdOpened(true);
+      return;
     }
 
     let targetUrl = signedUrl;
@@ -96,9 +102,19 @@ export function DownloadButton({
     // This is more reliable than an <a download> across a cross-origin redirect.
     window.location.assign(targetUrl);
 
-    window.setTimeout(() => {
-      setStatus((prev) => (prev === "done" ? "idle" : prev));
-    }, 3500);
+    if (normalizedVariant === "direct") {
+      // Browsers do not expose a reliable "file fully saved" event for
+      // cross-origin attachment downloads, so re-arm the sponsor after 10s
+      // from successfully triggering the download request.
+      window.setTimeout(() => {
+        setAdOpened(false);
+        setStatus("idle");
+      }, 10_000);
+    } else {
+      window.setTimeout(() => {
+        setStatus((prev) => (prev === "done" ? "idle" : prev));
+      }, 3500);
+    }
   };
 
   if (compact) {
@@ -120,7 +136,7 @@ export function DownloadButton({
         ) : (
           <Download className="w-3.5 h-3.5" />
         )}
-        <span>{label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
+        <span>{adOpened && normalizedVariant === "direct" ? "Tap again to download" : label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
       </button>
     );
   }
@@ -159,15 +175,19 @@ export function DownloadButton({
               ? normalizedVariant === "telegram"
                 ? "Opening Telegram..."
                 : "Downloading Subtitle..."
-              : label ||
-                (normalizedVariant === "telegram"
-                  ? "Telegram Video / Link"
-                  : "Download Sinhala Subtitle (.zip)")}
+              : adOpened && normalizedVariant === "direct"
+                ? "Ad opened — tap again to download"
+                : label ||
+                  (normalizedVariant === "telegram"
+                    ? "Telegram Video / Link"
+                    : "Download Sinhala Subtitle (.zip)")}
           </span>
           <span className="text-[11px] font-medium leading-tight opacity-85">
             {normalizedVariant === "telegram"
               ? "Get movie/episode via Telegram channel"
-              : "Instant direct download • UTF-8 Sinhala"}
+              : adOpened
+                ? "Return from the ad and tap once more"
+                : "Instant direct download • UTF-8 Sinhala"}
           </span>
         </span>
       </button>
