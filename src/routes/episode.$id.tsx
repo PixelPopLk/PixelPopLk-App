@@ -24,7 +24,7 @@ export const Route = createFileRoute("/episode/$id")({
     if (!resolved) throw notFound();
 
     if (resolved.kind === "episode" && resolved.series_slug && resolved.episode_code) {
-      const match = resolved.episode_code.match(/^s(\\d{1,2})e(\\d{1,3})$/i);
+      const match = resolved.episode_code.match(/^s(\d{1,2})e(\d{1,3})$/i);
       if (!match) throw notFound();
       throw redirect({
         to: "/$slug",
