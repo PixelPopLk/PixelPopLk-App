@@ -282,7 +282,22 @@ export function Navbar({
             aria-label="Toggle theme"
             title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
-            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+            <style>{`
+              @keyframes theme-icon-in {
+                from { opacity: 0; transform: rotate(-90deg) scale(0.65); }
+                to { opacity: 1; transform: rotate(0deg) scale(1); }
+              }
+              .theme-toggle-icon {
+                animation: theme-icon-in 240ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+                will-change: transform, opacity;
+              }
+              @media (prefers-reduced-motion: reduce) {
+                .theme-toggle-icon { animation: none; }
+              }
+            `}</style>
+            <span key={isDark ? "dark" : "light"} className="theme-toggle-icon inline-flex items-center justify-center">
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+            </span>
           </button>
 
           {showBack ? (
