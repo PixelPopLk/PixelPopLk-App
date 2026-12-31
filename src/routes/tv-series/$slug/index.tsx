@@ -341,8 +341,8 @@ function SeriesDetailPage() {
                   aria-pressed={active}
                   className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                     active
-                      ? "bg-foreground text-background"
-                      : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                      ? "bg-rose-600 text-white shadow-sm shadow-rose-950/20"
+                      : "bg-muted text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
                   }`}
                 >
                   Season {String(s).padStart(2, "0")}
@@ -367,7 +367,7 @@ function SeriesDetailPage() {
                     <span className="w-12 shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
                       {String(ep.episode_num).padStart(2, "0")}
                     </span>
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rose-500/10 text-rose-600 transition-colors group-hover:bg-rose-600 group-hover:text-white">
                       <PlayCircle className="h-[18px] w-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">
