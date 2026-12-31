@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { withSinhalaSubSuffix } from "@/lib/subtitles";
+import { buildEpisodeSemanticSlug, withSinhalaSubSuffix } from "@/lib/subtitles";
 
 type ResolvedRoute = {
   kind?: "movie" | "episode";
@@ -24,9 +24,13 @@ export const Route = createFileRoute("/episode/$id")({
     if (!resolved) throw notFound();
 
     if (resolved.kind === "episode" && resolved.series_slug && resolved.episode_code) {
+      const match = resolved.episode_code.match(/^s(\\d{1,2})e(\\d{1,3})$/i);
+      if (!match) throw notFound();
       throw redirect({
-        to: "/tv-series/$slug/$ep",
-        params: { slug: withSinhalaSubSuffix(resolved.series_slug), ep: resolved.episode_code },
+        to: "/$slug",
+        params: {
+          slug: buildEpisodeSemanticSlug(resolved.series_slug, Number(match[1]), Number(match[2])),
+        },
         statusCode: 301,
       });
     }
