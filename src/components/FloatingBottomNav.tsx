@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
+  Search,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,6 +37,7 @@ export function FloatingBottomNav() {
   const isHome = pathname === "/";
   const isSeries = pathname.startsWith("/tv-series");
   const isMovies = pathname.startsWith("/movies");
+  const isSearch = pathname === "/search" || pathname.startsWith("/search/");
   const isRequest = pathname === "/sinhala-subtitle-service" || requestMenuOpen || freeModalOpen;
 
   const openFreeRequest = () => {
@@ -99,10 +101,10 @@ export function FloatingBottomNav() {
         data-no-ad="true"
         className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md"
       >
-        <div className="grid grid-cols-4 items-center gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-2xl backdrop-blur-md ring-1 ring-white/10">
+        <div className="grid grid-cols-5 items-center gap-0.5 sm:gap-1 rounded-full border border-border/80 bg-background/95 p-1.5 shadow-2xl backdrop-blur-md ring-1 ring-white/10">
           <Link
             to="/"
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] font-bold tracking-wide transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[9px] sm:text-[10px] font-bold tracking-wide transition ${
               isHome
                 ? "bg-gradient-primary text-primary-foreground shadow-glow"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -114,19 +116,19 @@ export function FloatingBottomNav() {
 
           <Link
             to="/tv-series"
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] font-bold tracking-wide transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[9px] sm:text-[10px] font-bold tracking-wide transition ${
               isSeries
                 ? "bg-gradient-primary text-primary-foreground shadow-glow"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
             }`}
           >
             <Tv className="h-4 w-4" />
-            <span>TV SERIES</span>
+            <span>SERIES</span>
           </Link>
 
           <Link
             to="/movies"
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] font-bold tracking-wide transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[9px] sm:text-[10px] font-bold tracking-wide transition ${
               isMovies
                 ? "bg-gradient-primary text-primary-foreground shadow-glow"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -136,10 +138,22 @@ export function FloatingBottomNav() {
             <span>MOVIES</span>
           </Link>
 
+          <Link
+            to="/search"
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[9px] sm:text-[10px] font-bold tracking-wide transition ${
+              isSearch
+                ? "bg-gradient-primary text-primary-foreground shadow-glow"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            }`}
+          >
+            <Search className="h-4 w-4" />
+            <span>SEARCH</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => setRequestMenuOpen(true)}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] font-bold tracking-wide transition cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[9px] sm:text-[10px] font-bold tracking-wide transition cursor-pointer ${
               isRequest
                 ? "bg-gradient-primary text-primary-foreground shadow-glow"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/50"

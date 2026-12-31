@@ -468,11 +468,12 @@ function CSVUploader({ refetch }: CSVUploaderProps) {
                 .single();
 
               if (createErr) {
-                // Handle concurrent creation race by re-reading series_key
+                // Handle concurrent creation race or slug collision by re-reading series_key / slug
                 const { data: retrySeries, error: retryErr } = await supabase
                   .from(SERIES_TABLE)
                   .select("id, slug")
-                  .eq("series_key", seriesKey)
+                  .or(`slug.eq.${proposedSlug},series_key.eq.${seriesKey}`)
+                  .limit(1)
                   .maybeSingle();
                 if (retryErr || !retrySeries) {
                   throw new Error(`Series creation failed for "${showClean}": ${createErr.message}`);
@@ -976,13 +977,46 @@ function Dashboard() {
     if (mediaMode === "tv" && basePayload.season != null && basePayload.episode != null) {
       const showClean = cleanShowName(tvShowName || parseTitle(basePayload.title).showName);
       const seriesKey = showClean.toLowerCase();
-      const proposedSlug = slugifyTitle(showClean, basePayload.year);
+      const seriesKeyNoYear = showClean.replace(/\s*\(\d{4}\)\s*$/, "").trim().toLowerCase();
+      const yearNum =
+        typeof basePayload.year === "number" && !Number.isNaN(basePayload.year)
+          ? basePayload.year
+          : null;
+      const proposedSlug = slugifyTitle(showClean, yearNum);
 
-      const { data: existingSeries } = await supabase
-        .from(SERIES_TABLE)
-        .select("id, slug, overview")
-        .eq("series_key", seriesKey)
-        .maybeSingle();
+      let existingSeries: { id: number; slug: string } | null = null;
+
+      // 1. Match by TMDB ID first (most reliable even if title format differs)
+      if (tvTmdbId != null && Number.isFinite(Number(tvTmdbId))) {
+        const { data } = await supabase
+          .from(SERIES_TABLE)
+          .select("id, slug")
+          .eq("tmdb_id", Number(tvTmdbId))
+          .maybeSingle();
+        if (data) existingSeries = data;
+      }
+
+      // 2. Match by normalized series_key (with and without trailing year)
+      if (!existingSeries && seriesKey) {
+        const keys = Array.from(new Set([seriesKey, seriesKeyNoYear].filter(Boolean)));
+        const { data } = await supabase
+          .from(SERIES_TABLE)
+          .select("id, slug")
+          .in("series_key", keys)
+          .limit(1)
+          .maybeSingle();
+        if (data) existingSeries = data;
+      }
+
+      // 3. Match by semantic slug to avoid duplicate slug errors
+      if (!existingSeries && proposedSlug) {
+        const { data } = await supabase
+          .from(SERIES_TABLE)
+          .select("id, slug")
+          .eq("slug", proposedSlug)
+          .maybeSingle();
+        if (data) existingSeries = data;
+      }
 
       if (existingSeries) {
         seriesId = existingSeries.id;
@@ -993,8 +1027,8 @@ function Dashboard() {
           .insert({
             slug: proposedSlug,
             title: showClean,
-            series_key: seriesKey,
-            year: typeof basePayload.year === "number" ? basePayload.year : null,
+            series_key: seriesKeyNoYear || seriesKey,
+            year: yearNum,
             poster_url: basePayload.image_url,
             backdrop_url: tvBackdropUrl || null,
             genre: basePayload.genre,
@@ -1006,11 +1040,24 @@ function Dashboard() {
           .single();
 
         if (serErr) {
-          setStatus({ type: "error", msg: `Series creation failed: ${serErr.message}` });
-          return;
+          // Handle concurrent creation or unique collision by re-reading slug/key
+          const { data: retrySeries } = await supabase
+            .from(SERIES_TABLE)
+            .select("id, slug")
+            .or(`slug.eq.${proposedSlug},series_key.eq.${seriesKeyNoYear || seriesKey}`)
+            .limit(1)
+            .maybeSingle();
+
+          if (!retrySeries) {
+            setStatus({ type: "error", msg: `Series creation failed: ${serErr.message}` });
+            return;
+          }
+          seriesId = retrySeries.id;
+          seriesSlug = retrySeries.slug;
+        } else {
+          seriesId = createdSeries.id;
+          seriesSlug = createdSeries.slug;
         }
-        seriesId = createdSeries.id;
-        seriesSlug = createdSeries.slug;
       }
     }
 

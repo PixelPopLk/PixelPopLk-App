@@ -203,16 +203,16 @@ function SeriesDetailPage() {
         {/* Series Hero Card */}
         <article className="relative overflow-hidden rounded-3xl border border-border bg-card shadow-card">
           {(series.backdrop_url || series.poster_url) && (
-            <div className="pointer-events-none absolute inset-0 opacity-[0.07] dark:opacity-25">
+            <div className="pointer-events-none absolute inset-0 opacity-[0.04] dark:opacity-[0.12]">
               <img
                 src={optimizePosterUrl(series.backdrop_url || series.poster_url || "", 342)}
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover blur-2xl scale-110"
+                className="w-full h-full object-cover blur-3xl scale-125 brightness-[0.55] saturate-150"
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/85 to-background" />
+              <div className="absolute inset-0 bg-gradient-to-b from-card/55 via-card/90 to-card" />
             </div>
           )}
 
