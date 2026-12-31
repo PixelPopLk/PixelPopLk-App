@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Download, Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 const DIRECT_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
+const DIRECT_AD_CYCLE_KEY = "pixelpop_direct_ad_opened";
 
 interface DownloadButtonProps {
   subtitleId: string | number;
@@ -64,8 +65,9 @@ export function DownloadButton({
     // Direct downloads use a two-step popunder flow:
     // first click opens the sponsor tab; the next click starts the download.
     // Telegram navigation never passes through the sponsor flow.
-    if (normalizedVariant === "direct" && !adOpened) {
+    if (normalizedVariant === "direct" && sessionStorage.getItem(DIRECT_AD_CYCLE_KEY) !== "1") {
       window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+      sessionStorage.setItem(DIRECT_AD_CYCLE_KEY, "1");
       setAdOpened(true);
       return;
     }
@@ -107,6 +109,7 @@ export function DownloadButton({
       // cross-origin attachment downloads, so re-arm the sponsor after 10s
       // from successfully triggering the download request.
       window.setTimeout(() => {
+        sessionStorage.removeItem(DIRECT_AD_CYCLE_KEY);
         setAdOpened(false);
         setStatus("idle");
       }, 10_000);
