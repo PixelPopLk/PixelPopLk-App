@@ -65,7 +65,7 @@ export function DownloadButton({
     // Direct downloads use a two-step popunder flow:
     // first click opens the sponsor tab; the next click starts the download.
     // Telegram navigation never passes through the sponsor flow.
-    if (normalizedVariant === "direct" && sessionStorage.getItem(DIRECT_AD_CYCLE_KEY) !== "1") {
+    if (sessionStorage.getItem(DIRECT_AD_CYCLE_KEY) !== "1") {
       window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
       sessionStorage.setItem(DIRECT_AD_CYCLE_KEY, "1");
       setAdOpened(true);
@@ -99,25 +99,24 @@ export function DownloadButton({
     }
 
     setStatus("done");
-    // Follow the same-origin endpoint; it returns a 302 to either the
-    // Telegram destination or a file URL with Content-Disposition: attachment.
-    // This is more reliable than an <a download> across a cross-origin redirect.
-    window.location.assign(targetUrl);
 
-    if (normalizedVariant === "direct") {
-      // Browsers do not expose a reliable "file fully saved" event for
-      // cross-origin attachment downloads, so re-arm the sponsor after 10s
-      // from successfully triggering the download request.
-      window.setTimeout(() => {
-        sessionStorage.removeItem(DIRECT_AD_CYCLE_KEY);
-        setAdOpened(false);
-        setStatus("idle");
-      }, 10_000);
+    if (normalizedVariant === "telegram") {
+      // Open Telegram in a new tab so the current page remains available
+      // for the shared 10-second sponsor-ad cooldown.
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
     } else {
-      window.setTimeout(() => {
-        setStatus((prev) => (prev === "done" ? "idle" : prev));
-      }, 3500);
+      // The same-origin endpoint returns a redirect to the subtitle file.
+      window.location.assign(targetUrl);
     }
+
+    // Browsers do not expose a reliable "file fully saved" event for
+    // downloads or external Telegram navigation. Re-arm 10 seconds after
+    // the action has been successfully triggered.
+    window.setTimeout(() => {
+      sessionStorage.removeItem(DIRECT_AD_CYCLE_KEY);
+      setAdOpened(false);
+      setStatus("idle");
+    }, 10_000);
   };
 
   if (compact) {
@@ -139,7 +138,7 @@ export function DownloadButton({
         ) : (
           <Download className="w-3.5 h-3.5" />
         )}
-        <span>{adOpened && normalizedVariant === "direct" ? "Tap again to download" : label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
+        <span>{adOpened ? "Tap again to download" : label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
       </button>
     );
   }
@@ -178,7 +177,7 @@ export function DownloadButton({
               ? normalizedVariant === "telegram"
                 ? "Opening Telegram..."
                 : "Downloading Subtitle..."
-              : adOpened && normalizedVariant === "direct"
+              : adOpened
                 ? "Ad opened — tap again to download"
                 : label ||
                   (normalizedVariant === "telegram"
