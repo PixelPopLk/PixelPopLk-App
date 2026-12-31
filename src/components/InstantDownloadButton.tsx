@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Download, Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 const DIRECT_AD_URL = "https://directyp.org/4/dc67dd9ce96dd9a20b59e14a01a6a093";
+const DIRECT_AD_CYCLE_KEY = "pixelpop_direct_ad_opened";
 
 interface DownloadButtonProps {
   subtitleId: string | number;
@@ -24,6 +25,7 @@ export function DownloadButton({
   const [signedUrl, setSignedUrl] = useState<string>("");
   const [status, setStatus] = useState<"idle" | "starting" | "done" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const [adOpened, setAdOpened] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,10 +60,15 @@ export function DownloadButton({
     e.stopPropagation();
     setErrorMsg("");
 
-    // The sponsor tab is only part of the direct-download flow.
-    // Telegram should open its destination without an unrelated ad redirect.
-    if (normalizedVariant === "direct") {
+    if (status === "starting" || status === "done") return;
+
+    // Both direct downloads and Telegram use the same two-step sponsor flow:
+    // first click opens the sponsor tab; the next click performs the action.
+    if (sessionStorage.getItem(DIRECT_AD_CYCLE_KEY) !== "1") {
       window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
+      sessionStorage.setItem(DIRECT_AD_CYCLE_KEY, "1");
+      setAdOpened(true);
+      return;
     }
 
     let targetUrl = signedUrl;
@@ -91,14 +98,24 @@ export function DownloadButton({
     }
 
     setStatus("done");
-    // Follow the same-origin endpoint; it returns a 302 to either the
-    // Telegram destination or a file URL with Content-Disposition: attachment.
-    // This is more reliable than an <a download> across a cross-origin redirect.
-    window.location.assign(targetUrl);
 
+    if (normalizedVariant === "telegram") {
+      // Open Telegram in a new tab so the current page remains available
+      // for the shared 10-second sponsor-ad cooldown.
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+    } else {
+      // The same-origin endpoint returns a redirect to the subtitle file.
+      window.location.assign(targetUrl);
+    }
+
+    // Browsers do not expose a reliable "file fully saved" event for
+    // downloads or external Telegram navigation. Re-arm 10 seconds after
+    // the action has been successfully triggered.
     window.setTimeout(() => {
-      setStatus((prev) => (prev === "done" ? "idle" : prev));
-    }, 3500);
+      sessionStorage.removeItem(DIRECT_AD_CYCLE_KEY);
+      setAdOpened(false);
+      setStatus("idle");
+    }, 10_000);
   };
 
   if (compact) {
@@ -120,7 +137,7 @@ export function DownloadButton({
         ) : (
           <Download className="w-3.5 h-3.5" />
         )}
-        <span>{label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
+        <span>{adOpened ? "Tap again to continue" : label || (normalizedVariant === "telegram" ? "Telegram" : "Download")}</span>
       </button>
     );
   }
@@ -159,15 +176,19 @@ export function DownloadButton({
               ? normalizedVariant === "telegram"
                 ? "Opening Telegram..."
                 : "Downloading Subtitle..."
-              : label ||
-                (normalizedVariant === "telegram"
-                  ? "Telegram Video / Link"
-                  : "Download Sinhala Subtitle (.zip)")}
+              : adOpened
+                ? "Ad opened — tap again to continue"
+                : label ||
+                  (normalizedVariant === "telegram"
+                    ? "Telegram Video / Link"
+                    : "Download Sinhala Subtitle (.zip)")}
           </span>
           <span className="text-[11px] font-medium leading-tight opacity-85">
             {normalizedVariant === "telegram"
               ? "Get movie/episode via Telegram channel"
-              : "Instant direct download • UTF-8 Sinhala"}
+              : adOpened
+                ? "Return from the ad and tap once more"
+                : "Instant direct download • UTF-8 Sinhala"}
           </span>
         </span>
       </button>
