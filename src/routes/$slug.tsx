@@ -17,9 +17,11 @@ export const Route = createFileRoute("/$slug")({
       p_ep_code: episodeCode,
     });
     if (error) throw new Error(`Failed to load episode: ${error.message}`);
-    if (!data || typeof data !== "object" || !(data as any).episode || !(data as any).series) throw notFound();
+    if (!data || typeof data !== "object") throw notFound();
+    const candidate = data as Partial<EpisodePagePayload>;
+    if (!candidate.episode || !candidate.series) throw notFound();
 
-    const payload = data as EpisodePagePayload;
+    const payload = candidate as EpisodePagePayload;
     const canonicalSlug = buildEpisodeSemanticSlug(payload.series.slug, payload.episode.season_num, payload.episode.episode_num);
     if (slug !== canonicalSlug) throw redirect({ to: "/$slug", params: { slug: canonicalSlug }, statusCode: 301 });
     return payload;
@@ -52,7 +54,7 @@ export const Route = createFileRoute("/$slug")({
       links: [{ rel: "canonical", href: canonical }],
     };
   },
-  component: () => <EpisodeDetailView payload={Route.useLoaderData()} />,
+  component: EpisodeSemanticPage,
   notFoundComponent: () => (
     <div className="min-h-screen grid place-items-center p-6 text-center bg-background">
       <div>
@@ -62,3 +64,8 @@ export const Route = createFileRoute("/$slug")({
     </div>
   ),
 });
+
+function EpisodeSemanticPage() {
+  const payload = Route.useLoaderData();
+  return <EpisodeDetailView payload={payload} />;
+}
