@@ -491,20 +491,36 @@ GRANT EXECUTE ON FUNCTION public.get_sitemap_payload() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.resolve_legacy_route(bigint) TO anon, authenticated;
 
 
--- 5. Revoke anon/authenticated EXECUTE on SECURITY DEFINER download RPCs
-REVOKE ALL ON FUNCTION public.claim_download_link(bigint, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link(bigint, text, text) TO service_role;
+-- 5. Revoke anon/authenticated EXECUTE on SECURITY DEFINER download RPCs.
+-- Some deployments created these download functions from the older SQL setup scripts.
+-- Guard the revokes so this semantic-URL migration remains safe if an environment
+-- has not installed the optional download RPCs yet.
+DO $migration$
+BEGIN
+  IF to_regprocedure('public.claim_download_link(bigint,text,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.claim_download_link(bigint, text, text) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.claim_download_link(bigint, text, text) TO service_role';
+  END IF;
 
-REVOKE ALL ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) TO service_role;
+  IF to_regprocedure('public.claim_download_link_after_ad_wait(bigint,text,text,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.claim_download_link_after_ad_wait(bigint, text, text, text) TO service_role';
+  END IF;
 
-REVOKE ALL ON FUNCTION public.log_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.log_subtitle_download(bigint, text) TO service_role;
+  IF to_regprocedure('public.log_subtitle_download(bigint,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.log_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.log_subtitle_download(bigint, text) TO service_role';
+  END IF;
 
-REVOKE ALL ON FUNCTION public.record_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_subtitle_download(bigint, text) TO service_role;
+  IF to_regprocedure('public.record_subtitle_download(bigint,text)') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.record_subtitle_download(bigint, text) FROM PUBLIC, anon, authenticated';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.record_subtitle_download(bigint, text) TO service_role';
+  END IF;
 
-REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
-
+  IF to_regprocedure('public.rls_auto_enable()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated';
+  END IF;
+END;
+$migration$;
 
 NOTIFY pgrst, 'reload schema';
