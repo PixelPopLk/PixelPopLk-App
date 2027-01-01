@@ -981,6 +981,11 @@ function Dashboard() {
       return;
     }
 
+    if (postToTelegram && (!tgBotToken.trim() || !tgChatId.trim())) {
+      setStatus({ type: "error", msg: "Configure the Telegram bot token and channel before enabling Telegram posting." });
+      return;
+    }
+
     setStatus({ type: "saving" });
     const basePayload = buildPayload();
     let seriesId: number | null = null;
@@ -2262,14 +2267,16 @@ function Dashboard() {
                         type="button"
                         disabled={telegramSending || !tgBotToken || !tgChatId || !pendingTelegramPost.caption.trim() || pendingTelegramPost.caption.length > 1024}
                         onClick={async () => {
+                          const draft = pendingTelegramPost;
+                          if (!draft) return;
                           setTelegramSending(true);
                           try {
                             await sendTelegramBroadcast(
-                              pendingTelegramPost.row,
-                              pendingTelegramPost.isUpdate,
-                              pendingTelegramPost.seriesSlug,
+                              draft.row,
+                              draft.isUpdate,
+                              draft.seriesSlug,
                               false,
-                              pendingTelegramPost.caption,
+                              draft.caption,
                             );
                             setStatus({ type: "success", msg: "Telegram post sent successfully!" });
                           } catch (err: any) {
