@@ -326,21 +326,34 @@ export function EpisodeDetailView({ payload }: { payload: EpisodePagePayload }) 
               </div>
 
               {/* Instant Download & Telegram */}
-              <div className="mt-7 grid sm:grid-cols-2 gap-3" data-download-zone="true">
-                <DownloadButton
-                  subtitleId={ep.id}
-                  title={`${series.title} ${codeUpper}`}
-                  label="Download Subtitle (.zip)"
-                  variant="direct"
-                />
-                {Boolean(ep.has_telegram) && (
+              <div className="mt-7 grid sm:grid-cols-2 gap-4" data-download-zone="true">
+                <div className="min-w-0 space-y-2">
                   <DownloadButton
                     subtitleId={ep.id}
                     title={`${series.title} ${codeUpper}`}
-                    label="Telegram Link"
-                    variant="telegram"
+                    label="Download Subtitle (.zip)"
+                    variant="direct"
                   />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    🔴 මෙම රතු බටනය ඔබලා සිංහල සබ් එක ඩවුන්ලෝඩ් කරගන්න.
+                  </p>
+                </div>
+                {Boolean(ep.has_telegram) && (
+                  <div className="min-w-0 space-y-2">
+                    <DownloadButton
+                      subtitleId={ep.id}
+                      title={`${series.title} ${codeUpper}`}
+                      label="Telegram Link"
+                      variant="telegram"
+                    />
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      🔵 මෙම නිල් බටනය ඔබලා වීඩියෝ ෆයිල් එක Telegram Bot එකෙන් ගන්න.
+                    </p>
+                  </div>
                 )}
+                <p className="sm:col-span-2 text-xs leading-relaxed text-amber-600 dark:text-amber-400">
+                  දැන්වීමක් හෝ අලුත් ටැබ් එකක් විවෘත වුණොත් එය වසා දමා ආපසු පැමිණ, අවශ්‍ය බටනය නැවත ඔබන්න.
+                </p>
               </div>
 
               {/* Prev / Next Navigation */}

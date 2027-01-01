@@ -157,7 +157,7 @@ export function DownloadButton({
         onClick={handleClick}
         className={
           className ??
-          `group relative inline-flex min-h-[64px] w-full items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3 text-left font-semibold text-white shadow-glow transition-all duration-200 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${buttonStyle}`
+          `group relative inline-flex min-h-[64px] w-full items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-3 text-left font-semibold text-white transition-all duration-200 active:scale-[0.985] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${buttonStyle}`
         }
       >
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/20">
