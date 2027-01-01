@@ -116,7 +116,7 @@ export function DownloadButton({
       sessionStorage.removeItem(adCycleKey);
       setAdOpened(false);
       setStatus("idle");
-    }, 10_000);
+    }, 5_000);
   };
 
   if (compact) {
