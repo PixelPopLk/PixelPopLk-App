@@ -261,21 +261,34 @@ function MovieDetailPage() {
                 )}
 
                 {/* Instant Download & Telegram Actions */}
-                <div className="mt-7 grid sm:grid-cols-2 gap-3" data-download-zone="true">
-                  <DownloadButton
-                    subtitleId={movie.id}
-                    title={movie.title}
-                    label="Download Subtitle (.zip)"
-                    variant="direct"
-                  />
-                  {Boolean(movie.has_telegram) && (
+                <div className="mt-7 grid sm:grid-cols-2 gap-4" data-download-zone="true">
+                  <div className="min-w-0 space-y-2">
                     <DownloadButton
                       subtitleId={movie.id}
                       title={movie.title}
-                      label="Telegram Link"
-                      variant="telegram"
+                      label="Download Subtitle (.zip)"
+                      variant="direct"
                     />
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      🔴 මෙම රතු බටනය ඔබලා සිංහල උපසිරැසිය බාගත කරගන්න.
+                    </p>
+                  </div>
+                  {Boolean(movie.has_telegram) && (
+                    <div className="min-w-0 space-y-2">
+                      <DownloadButton
+                        subtitleId={movie.id}
+                        title={movie.title}
+                        label="Telegram Link"
+                        variant="telegram"
+                      />
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        🔵 මෙම නිල් බටනය ඔබලා Telegram Bot එකෙන් අදාළ වීඩියෝ ගොනුව ලබාගන්න.
+                      </p>
+                    </div>
                   )}
+                  <p className="sm:col-span-2 text-xs leading-relaxed text-amber-600 dark:text-amber-400">
+                    දැන්වීමක් හෝ අලුත් ටැබ් එකක් විවෘත වුණොත් එය වසා දමා ආපසු පැමිණ, අවශ්‍ය බටනය නැවත ඔබන්න.
+                  </p>
                 </div>
 
                 <div className="mt-4 flex items-center justify-between flex-wrap gap-2 text-[11px] text-muted-foreground pt-3 border-t border-border/50">
