@@ -906,41 +906,39 @@ function Dashboard() {
           ? `${siteUrl}/movies/${withSinhalaSubSuffix(row.slug)}`
           : `${siteUrl}/content/${row.id}`;
 
-      const title = escapeHtml(row.title);
-      const desc = row.description
-        ? escapeHtml(row.description.length > 250 ? row.description.substring(0, 250) + "..." : row.description)
+      const title = escapeHtml(row.title || "Untitled");
+      const rawDescription = String(row.description || "").trim();
+      const desc = rawDescription
+        ? escapeHtml(rawDescription.length > 190 ? rawDescription.substring(0, 187) + "..." : rawDescription)
         : "";
-      const yearLine = row.year ? `📅 <b>Year:</b> ${row.year}` : "";
-      const ratingLine = row.rating ? `⭐ <b>Rating:</b> ${row.rating}/10` : "";
-      const genreLine = row.genre ? `🎭 <b>Genres:</b> ${escapeHtml(row.genre)}` : "";
-      const episodeLine = isSeries ? `📺 <b>Season:</b> ${row.season} | <b>Episode:</b> ${row.episode}` : "";
-      const status = isUpdate ? "🔄 UPDATE" : "🎬 NEW";
-      const channelLine = `Join ${tgChatId.startsWith("@") ? tgChatId : "@pixelpoplk"} for more updates! ❤`;
+      const yearLine = row.year ? `📅 <b>${escapeHtml(String(row.year))}</b>` : "";
+      const ratingLine = row.rating ? `⭐ <b>IMDb ${escapeHtml(String(row.rating))}/10</b>` : "";
+      const genreLine = row.genre ? `🎭 ${escapeHtml(String(row.genre))}` : "";
+      const episodeLine = isSeries ? `📺 <b>Season ${escapeHtml(String(row.season))} · Episode ${escapeHtml(String(row.episode))}</b>` : "";
+      const status = isUpdate ? "🔄 UPDATED" : "✨ JUST ADDED";
+      const mediaType = isSeries ? "TV SERIES" : "MOVIE";
+      const channelName = tgChatId.startsWith("@") ? tgChatId : "@pixelpoplk";
+      const metaLines = [yearLine, ratingLine, genreLine, episodeLine].filter(Boolean);
+      const metaBlock = metaLines.length ? metaLines.join("   ·   ") : "";
+      const descriptionBlock = desc ? `<blockquote>${desc}</blockquote>` : "";
+      const channelLine = `<b>🔔 More updates:</b> ${escapeHtml(channelName)}`;
 
       let caption = "";
       switch (tgPostLayout) {
         case "theme1":
-          caption = `<b>╭── ${status} ──╮</b>\n<b>${title}</b>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}\n\n${desc ? `<b>📝 STORY</b>\n<i>${desc}</i>\n\n` : ""}${channelLine}`;
+          caption = `<b>╭── PIXELPOP LK ──╮</b>\n<b>${status} · ${mediaType}</b>\n\n<b>🎬 ${title}</b>\n\n${descriptionBlock}${metaBlock ? `\n${metaBlock}\n` : ""}\n━━━━━━━━━━━━━━━━\n${channelLine}`;
           break;
         case "theme2":
-          caption = `<b>✨ ${status}: ${title}</b>\n━━━━━━━━━━━━━━\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}\n${desc ? `\n<b>📖 OVERVIEW</b>\n<i>${desc}</i>\n` : ""}\n━━━━━━━━━━━━━━\n${channelLine}`;
+          caption = `<b>🎞️ ${title}</b>\n<code>${status}  |  ${mediaType}</code>\n\n${metaBlock}\n\n${descriptionBlock}\n<b>PIXELPOP LK</b> · Sinhala Subtitles\n${channelLine}`;
           break;
         case "theme3":
-          caption = `<b>🎞️ ${title}</b>\n<i>${status}</i>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("  •  ")}${desc ? `\n\n📝 <i>${desc}</i>` : ""}\n\n❤️ ${channelLine}`;
+          caption = `<b>✨ ${status}</b>\n\n<b>${title}</b>\n${mediaType}${metaBlock ? `\n\n${metaBlock}` : ""}\n\n${descriptionBlock}\n❤️ ${channelLine}`;
           break;
         case "theme4":
-          caption = `<b>${status} | ${title}</b>\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}${desc ? `\n\n<i>${desc}</i>` : ""}\n\n${channelLine}`;
+          caption = `<b>${title}</b>\n<code>${mediaType} · ${status}</code>\n\n${metaBlock}${desc ? `\n\n${descriptionBlock}` : ""}\n\n${channelLine}`;
           break;
         default:
-          caption = isUpdate
-            ? `<b>🔄 UPDATE: ${title}</b>\n\n`
-            : `<b>🎬 NEW: ${title}</b>\n\n`;
-          if (row.year) caption += `📅 <b>Year:</b> ${row.year}\n`;
-          if (row.rating) caption += `⭐ <b>Rating:</b> ${row.rating}/10\n`;
-          if (row.genre) caption += `🎭 <b>Genres:</b> ${escapeHtml(row.genre)}\n`;
-          if (isSeries) caption += `📺 <b>Season:</b> ${row.season} | <b>Episode:</b> ${row.episode}\n`;
-          if (desc) caption += `\n📝 <b>Overview:</b>\n<i>${desc}</i>\n`;
-          caption += `\n${channelLine}`;
+          caption = `<b>🔔 PIXELPOP LK  |  ${status}</b>\n\n<b>🎬 ${title}</b>\n<code>${mediaType}</code>\n\n${descriptionBlock}${metaBlock ? `\n${metaBlock}\n` : ""}\n━━━━━━━━━━━━━━━━\n<b>⬇️ Sinhala Subtitles & Download</b>\n${channelLine}`;
       }
 
       const finalCaption = captionOverride ?? caption;
