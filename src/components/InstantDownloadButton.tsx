@@ -22,6 +22,7 @@ export function DownloadButton({
   compact = false,
 }: DownloadButtonProps) {
   const normalizedVariant = variant === "telegram" ? "telegram" : "direct";
+  const adCycleKey = normalizedVariant === "telegram" ? "pixelpop_telegram_ad_opened" : DIRECT_AD_CYCLE_KEY;
   const [signedUrl, setSignedUrl] = useState<string>("");
   const [status, setStatus] = useState<"idle" | "starting" | "done" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string>("");
@@ -62,11 +63,11 @@ export function DownloadButton({
 
     if (status === "starting" || status === "done") return;
 
-    // Both direct downloads and Telegram use the same two-step sponsor flow:
+    // Direct downloads and Telegram each use their own two-step sponsor flow:
     // first click opens the sponsor tab; the next click performs the action.
-    if (sessionStorage.getItem(DIRECT_AD_CYCLE_KEY) !== "1") {
+    if (sessionStorage.getItem(adCycleKey) !== "1") {
       window.open(DIRECT_AD_URL, "_blank", "noopener,noreferrer");
-      sessionStorage.setItem(DIRECT_AD_CYCLE_KEY, "1");
+      sessionStorage.setItem(adCycleKey, "1");
       setAdOpened(true);
       return;
     }
@@ -112,7 +113,7 @@ export function DownloadButton({
     // downloads or external Telegram navigation. Re-arm 10 seconds after
     // the action has been successfully triggered.
     window.setTimeout(() => {
-      sessionStorage.removeItem(DIRECT_AD_CYCLE_KEY);
+      sessionStorage.removeItem(adCycleKey);
       setAdOpened(false);
       setStatus("idle");
     }, 10_000);
