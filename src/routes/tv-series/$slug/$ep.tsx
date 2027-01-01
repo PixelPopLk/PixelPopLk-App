@@ -335,7 +335,7 @@ export function EpisodeDetailView({ payload }: { payload: EpisodePagePayload }) 
                     variant="direct"
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    🔴 මෙම රතු බටනය ඔබලා සිංහල උපසිරැසිය බාගත කරගන්න.
+                    🔴 මෙම රතු බටනය ඔබලා සිංහල සබ් එක ඩවුන්ලෝඩ් කරගන්න.
                   </p>
                 </div>
                 {Boolean(ep.has_telegram) && (
@@ -347,7 +347,7 @@ export function EpisodeDetailView({ payload }: { payload: EpisodePagePayload }) 
                       variant="telegram"
                     />
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                      🔵 මෙම නිල් බටනය ඔබලා Telegram Bot එකෙන් අදාළ වීඩියෝ ගොනුව ලබාගන්න.
+                      🔵 මෙම නිල් බටනය ඔබලා වීඩියෝ ෆයිල් එක Telegram Bot එකෙන් ගන්න.
                     </p>
                   </div>
                 )}
