@@ -617,6 +617,8 @@ function Dashboard() {
 
   // Post to Telegram Checkbox (Default false on edit, true on new insert if tg configured)
   const [postToTelegram, setPostToTelegram] = useState(true);
+  const [pendingTelegramPost, setPendingTelegramPost] = useState<{ row: any; isUpdate: boolean; seriesSlug: string | null; caption: string } | null>(null);
+  const [telegramSending, setTelegramSending] = useState(false);
 
   // Collapsible drawers
   const [showTgSettings, setShowTgSettings] = useState(false);
@@ -893,7 +895,7 @@ function Dashboard() {
   };
 
   // Broadcast to Telegram Helper
-  const sendTelegramBroadcast = async (row: any, isUpdate: boolean, seriesSlug?: string | null) => {
+  const sendTelegramBroadcast = async (row: any, isUpdate: boolean, seriesSlug?: string | null, draftOnly: boolean = false, captionOverride?: string) => {
     if (!tgBotToken || !tgChatId) return;
     try {
       const siteUrl = "https://pixelpoplk.pages.dev";
@@ -904,50 +906,54 @@ function Dashboard() {
           ? `${siteUrl}/movies/${withSinhalaSubSuffix(row.slug)}`
           : `${siteUrl}/content/${row.id}`;
 
-      const title = escapeHtml(row.title);
-      const desc = row.description
-        ? escapeHtml(row.description.length > 250 ? row.description.substring(0, 250) + "..." : row.description)
+      const title = escapeHtml(row.title || "Untitled");
+      const rawDescription = String(row.description || "").trim();
+      const desc = rawDescription
+        ? escapeHtml(rawDescription.length > 190 ? rawDescription.substring(0, 187) + "..." : rawDescription)
         : "";
-      const yearLine = row.year ? `📅 <b>Year:</b> ${row.year}` : "";
-      const ratingLine = row.rating ? `⭐ <b>Rating:</b> ${row.rating}/10` : "";
-      const genreLine = row.genre ? `🎭 <b>Genres:</b> ${escapeHtml(row.genre)}` : "";
-      const episodeLine = isSeries ? `📺 <b>Season:</b> ${row.season} | <b>Episode:</b> ${row.episode}` : "";
-      const status = isUpdate ? "🔄 UPDATE" : "🎬 NEW";
-      const channelLine = `Join ${tgChatId.startsWith("@") ? tgChatId : "@pixelpoplk"} for more updates! ❤`;
+      const yearLine = row.year ? `📅 <b>${escapeHtml(String(row.year))}</b>` : "";
+      const ratingLine = row.rating ? `⭐ <b>IMDb ${escapeHtml(String(row.rating))}/10</b>` : "";
+      const genreLine = row.genre ? `🎭 ${escapeHtml(String(row.genre))}` : "";
+      const episodeLine = isSeries ? `📺 <b>Season ${escapeHtml(String(row.season))} · Episode ${escapeHtml(String(row.episode))}</b>` : "";
+      const status = isUpdate ? "🔄 UPDATED" : "✨ JUST ADDED";
+      const mediaType = isSeries ? "TV SERIES" : "MOVIE";
+      const channelName = tgChatId.startsWith("@") ? tgChatId : "@pixelpoplk";
+      const metaLines = [yearLine, ratingLine, genreLine, episodeLine].filter(Boolean);
+      const metaBlock = metaLines.length ? metaLines.join("   ·   ") : "";
+      const descriptionBlock = desc ? `<blockquote>${desc}</blockquote>` : "";
+      const channelLine = `<b>🔔 More updates:</b> ${escapeHtml(channelName)}`;
 
       let caption = "";
       switch (tgPostLayout) {
         case "theme1":
-          caption = `<b>╭── ${status} ──╮</b>\n<b>${title}</b>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}\n\n${desc ? `<b>📝 STORY</b>\n<i>${desc}</i>\n\n` : ""}${channelLine}`;
+          caption = `<b>╭── PIXELPOP LK ──╮</b>\n<b>${status} · ${mediaType}</b>\n\n<b>🎬 ${title}</b>\n\n${descriptionBlock}${metaBlock ? `\n${metaBlock}\n` : ""}\n━━━━━━━━━━━━━━━━\n${channelLine}`;
           break;
         case "theme2":
-          caption = `<b>✨ ${status}: ${title}</b>\n━━━━━━━━━━━━━━\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}\n${desc ? `\n<b>📖 OVERVIEW</b>\n<i>${desc}</i>\n` : ""}\n━━━━━━━━━━━━━━\n${channelLine}`;
+          caption = `<b>🎞️ ${title}</b>\n<code>${status}  |  ${mediaType}</code>\n\n${metaBlock}\n\n${descriptionBlock}\n<b>PIXELPOP LK</b> · Sinhala Subtitles\n${channelLine}`;
           break;
         case "theme3":
-          caption = `<b>🎞️ ${title}</b>\n<i>${status}</i>\n\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("  •  ")}${desc ? `\n\n📝 <i>${desc}</i>` : ""}\n\n❤️ ${channelLine}`;
+          caption = `<b>✨ ${status}</b>\n\n<b>${title}</b>\n${mediaType}${metaBlock ? `\n\n${metaBlock}` : ""}\n\n${descriptionBlock}\n❤️ ${channelLine}`;
           break;
         case "theme4":
-          caption = `<b>${status} | ${title}</b>\n${[yearLine, ratingLine, genreLine, episodeLine].filter(Boolean).join("\n")}${desc ? `\n\n<i>${desc}</i>` : ""}\n\n${channelLine}`;
+          caption = `<b>${title}</b>\n<code>${mediaType} · ${status}</code>\n\n${metaBlock}${desc ? `\n\n${descriptionBlock}` : ""}\n\n${channelLine}`;
           break;
         default:
-          caption = isUpdate
-            ? `<b>🔄 UPDATE: ${title}</b>\n\n`
-            : `<b>🎬 NEW: ${title}</b>\n\n`;
-          if (row.year) caption += `📅 <b>Year:</b> ${row.year}\n`;
-          if (row.rating) caption += `⭐ <b>Rating:</b> ${row.rating}/10\n`;
-          if (row.genre) caption += `🎭 <b>Genres:</b> ${escapeHtml(row.genre)}\n`;
-          if (isSeries) caption += `📺 <b>Season:</b> ${row.season} | <b>Episode:</b> ${row.episode}\n`;
-          if (desc) caption += `\n📝 <b>Overview:</b>\n<i>${desc}</i>\n`;
-          caption += `\n${channelLine}`;
+          caption = `<b>🔔 PIXELPOP LK  |  ${status}</b>\n\n<b>🎬 ${title}</b>\n<code>${mediaType}</code>\n\n${descriptionBlock}${metaBlock ? `\n${metaBlock}\n` : ""}\n━━━━━━━━━━━━━━━━\n<b>⬇️ Sinhala Subtitles & Download</b>\n${channelLine}`;
       }
 
-      await fetch(`https://api.telegram.org/bot${tgBotToken}/sendPhoto`, {
+      const finalCaption = captionOverride ?? caption;
+      if (draftOnly) {
+        setPendingTelegramPost({ row, isUpdate, seriesSlug: seriesSlug ?? null, caption: finalCaption });
+        return;
+      }
+
+      const response = await fetch(`https://api.telegram.org/bot${tgBotToken}/sendPhoto`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: tgChatId,
           photo: row.image_url || "https://pixelpoplk.pages.dev/og-banner.png",
-          caption: caption,
+          caption: finalCaption,
           parse_mode: "HTML",
           reply_markup: {
             inline_keyboard: [[
@@ -956,8 +962,13 @@ function Dashboard() {
           },
         }),
       });
-    } catch (err) {
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.description || `Telegram API error (${response.status})`);
+      if (!draftOnly) setPendingTelegramPost(null);
+      return true;
+    } catch (err: any) {
       console.error("Telegram broadcast failed:", err);
+      throw err;
     }
   };
 
@@ -965,6 +976,11 @@ function Dashboard() {
     if (e) e.preventDefault();
     if (!form.title.trim() || !form.image_url.trim() || !form.download_link.trim()) {
       setStatus({ type: "error", msg: "Title, Image URL, and Download Link are required." });
+      return;
+    }
+
+    if (postToTelegram && (!tgBotToken.trim() || !tgChatId.trim())) {
+      setStatus({ type: "error", msg: "Configure the Telegram bot token and channel before enabling Telegram posting." });
       return;
     }
 
@@ -1080,7 +1096,12 @@ function Dashboard() {
     const savedRow = dbData?.[0];
 
     if (savedRow && postToTelegram) {
-      await sendTelegramBroadcast(savedRow, editing, seriesSlug);
+      try {
+        await sendTelegramBroadcast(savedRow, editing, seriesSlug, true);
+      } catch (err: any) {
+        setStatus({ type: "error", msg: `Saved, but Telegram draft failed: ${err.message}` });
+        return;
+      }
     }
 
     if (isNextEpisode) {
@@ -1108,10 +1129,10 @@ function Dashboard() {
         type: "success",
         msg: editing
           ? postToTelegram
-            ? "Updated & broadcasted to Telegram!"
+            ? "Updated successfully — review the Telegram post below."
             : "Updated successfully!"
           : postToTelegram
-          ? "Inserted & broadcasted to Telegram!"
+          ? "Saved successfully — review the Telegram post below."
           : "Inserted successfully!",
       });
       resetForm();
@@ -1122,6 +1143,7 @@ function Dashboard() {
   };
 
   const startEdit = (r: any) => {
+    setPendingTelegramPost(null);
     const isTv = r.season != null || r.episode != null;
     setMediaMode(isTv ? "tv" : "movie");
 
@@ -2200,6 +2222,80 @@ function Dashboard() {
                 )}
               </div>
             </motion.form>
+
+            {pendingTelegramPost && (
+              <section className="rounded-3xl border border-sky-500/30 bg-sky-500/5 p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-sky-400 flex items-center gap-2">
+                      <Send className="w-4 h-4" /> Telegram Post Editor
+                    </h3>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Edit the message below before sending. HTML formatting supported by Telegram is retained.
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => setPendingTelegramPost(null)} className="text-xs text-muted-foreground hover:text-foreground">
+                    Discard draft
+                  </button>
+                </div>
+                <div className="grid lg:grid-cols-[220px_1fr] gap-4">
+                  <div className="rounded-2xl overflow-hidden border border-border bg-muted aspect-[2/3] max-h-72">
+                    <img
+                      src={pendingTelegramPost.row.image_url || "https://pixelpoplk.pages.dev/og-banner.png"}
+                      alt="Telegram post poster"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <label className="block">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Post Caption (HTML)</span>
+                      <textarea
+                        value={pendingTelegramPost.caption}
+                        onChange={(e) => setPendingTelegramPost((current) => current ? { ...current, caption: e.target.value } : current)}
+                        rows={12}
+                        maxLength={1024}
+                        className="mt-1.5 w-full px-4 py-3 rounded-xl bg-muted/60 border border-border focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/20 text-sm font-mono resize-y"
+                      />
+                      <span className="text-[11px] text-muted-foreground mt-1 block">
+                        {pendingTelegramPost.caption.length}/1024 characters · Telegram photo captions have a 1024-character limit.
+                      </span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={telegramSending || !tgBotToken || !tgChatId || !pendingTelegramPost.caption.trim() || pendingTelegramPost.caption.length > 1024}
+                        onClick={async () => {
+                          const draft = pendingTelegramPost;
+                          if (!draft) return;
+                          setTelegramSending(true);
+                          try {
+                            await sendTelegramBroadcast(
+                              draft.row,
+                              draft.isUpdate,
+                              draft.seriesSlug,
+                              false,
+                              draft.caption,
+                            );
+                            setStatus({ type: "success", msg: "Telegram post sent successfully!" });
+                          } catch (err: any) {
+                            setStatus({ type: "error", msg: `Telegram send failed: ${err.message}` });
+                          } finally {
+                            setTelegramSending(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-500 text-white font-bold text-sm hover:opacity-90 transition disabled:opacity-50 cursor-pointer"
+                      >
+                        {telegramSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                        {telegramSending ? "Sending…" : "Send to Telegram"}
+                      </button>
+                      {!tgBotToken || !tgChatId ? (
+                        <span className="text-xs text-amber-400">Configure the Telegram bot token and channel in Telegram Bot Settings.</span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
 
             {/* Subtitles List Management Table */}
             <section className="space-y-4 pt-4">
