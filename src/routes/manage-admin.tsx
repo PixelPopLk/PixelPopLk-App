@@ -663,20 +663,45 @@ function Dashboard() {
     enabled: activeTab === "requests",
   });
 
-  // Download Events Query (only fetched when Analytics tab is active to save egress)
-  const { data: downloadEvents, isLoading: analyticsLoading } = useQuery({
-    queryKey: ["download_events", "admin-detailed"],
-    staleTime: 2 * 60 * 1000,
+  // Server-side aggregated analytics (bypasses PostgREST 1,000-row cap & cuts egress dramatically)
+  const { data: adminAnalytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ["admin_download_analytics", trendingPeriod],
+    staleTime: 60 * 1000,
     queryFn: async () => {
-      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from("download_events")
-        .select("subtitle_id, variant, downloaded_at")
-        .gte("downloaded_at", since)
-        .order("downloaded_at", { ascending: false })
-        .limit(5000);
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Colombo";
+      const { data, error } = await (supabase as any).rpc("get_admin_download_analytics", {
+        p_tz: tz,
+        p_trending_period: trendingPeriod,
+      });
       if (error) throw error;
-      return (data ?? []) as { subtitle_id: number; variant?: string; downloaded_at: string }[];
+      return data as {
+        lifetime: {
+          totalDirectAllTime: number;
+          totalTelegramAllTime: number;
+          totalAllTime: number;
+          movieDirectAll: number;
+          movieTgAll: number;
+          movieTotalAll: number;
+          movieCount: number;
+          tvDirectAll: number;
+          tvTgAll: number;
+          tvTotalAll: number;
+          tvEpisodeCount: number;
+          tvSeriesCount: number;
+          totalTitles: number;
+        };
+        today: { direct: number; telegram: number; total: number };
+        week: { direct: number; telegram: number; total: number };
+        dailyChartData: { date: string; direct: number; telegram: number; total: number }[];
+        hourlyCounts: { hour: string; direct: number; telegram: number; total: number }[];
+        recentFeed: { subtitle_id: number; title: string; variant: "direct" | "telegram"; downloaded_at: string }[];
+        trending: {
+          periodStart: string;
+          movies: { id: number; title: string; direct: number; telegram: number; total: number }[];
+          episodes: { id: number; title: string; season: string | null; episode: string | null; direct: number; telegram: number; total: number }[];
+          series: { id: number; seriesId: number; showName: string; episodesCount: number; direct: number; telegram: number; total: number }[];
+        };
+      };
     },
     enabled: activeTab === "analytics",
   });
@@ -1258,105 +1283,74 @@ function Dashboard() {
         movieCount: catalogCounts.movieCount,
         tvEpisodeCount: catalogCounts.tvEpisodeCount,
         tvSeriesCount: 0,
-        dailyChartData: [],
+        totalTitles: catalogCounts.movieCount + catalogCounts.tvEpisodeCount,
+        dailyChartData: [] as { date: string; direct: number; telegram: number; total: number }[],
         distributionData: [] as { name: string; value: number; color: string }[],
-        hourlyCounts: [],
+        hourlyCounts: [] as { hour: string; direct: number; telegram: number; total: number }[],
         topMovies: [],
         seriesStats: [],
         topEpisodes: [],
         genreStats: [],
-        recentFeed: [],
+        recentFeed: [] as { id: string; title: string; variant: string; time: string }[],
       };
     }
     const allRows = rows ?? [];
-    const events = downloadEvents ?? [];
     const items = buildGridItems(allRows as any);
 
-    // 1. All-time Totals
-    const totalDirectAllTime = allRows.reduce((sum, r) => sum + (Number(r.direct_downloads) || 0), 0);
-    const totalTelegramAllTime = allRows.reduce((sum, r) => sum + (Number(r.telegram_downloads) || 0), 0);
-    const totalAllTime = totalDirectAllTime + totalTelegramAllTime;
-
-    // 2. Movies vs Series Segregation
+    // 1. All-time Totals (prefer exact server-side aggregates from RPC; fallback to loaded rows while loading)
     const movieRows = allRows.filter((r) => r.season == null && r.episode == null);
     const tvEpisodeRows = allRows.filter((r) => r.season != null || r.episode != null);
 
-    const movieDirectAll = movieRows.reduce((sum, r) => sum + (Number(r.direct_downloads) || 0), 0);
-    const movieTgAll = movieRows.reduce((sum, r) => sum + (Number(r.telegram_downloads) || 0), 0);
-    const movieTotalAll = movieDirectAll + movieTgAll;
+    const lifetime = adminAnalytics?.lifetime;
+    const totalDirectAllTime = lifetime
+      ? Number(lifetime.totalDirectAllTime) || 0
+      : allRows.reduce((sum, r) => sum + (Number(r.direct_downloads) || 0), 0);
+    const totalTelegramAllTime = lifetime
+      ? Number(lifetime.totalTelegramAllTime) || 0
+      : allRows.reduce((sum, r) => sum + (Number(r.telegram_downloads) || 0), 0);
+    const totalAllTime = lifetime
+      ? Number(lifetime.totalAllTime) || 0
+      : totalDirectAllTime + totalTelegramAllTime;
 
-    const tvDirectAll = tvEpisodeRows.reduce((sum, r) => sum + (Number(r.direct_downloads) || 0), 0);
-    const tvTgAll = tvEpisodeRows.reduce((sum, r) => sum + (Number(r.telegram_downloads) || 0), 0);
-    const tvTotalAll = tvDirectAll + tvTgAll;
+    // 2. Movies vs Series Segregation
+    const movieDirectAll = lifetime
+      ? Number(lifetime.movieDirectAll) || 0
+      : movieRows.reduce((sum, r) => sum + (Number(r.direct_downloads) || 0), 0);
+    const movieTgAll = lifetime
+      ? Number(lifetime.movieTgAll) || 0
+      : movieRows.reduce((sum, r) => sum + (Number(r.telegram_downloads) || 0), 0);
+    const movieTotalAll = lifetime ? Number(lifetime.movieTotalAll) || 0 : movieDirectAll + movieTgAll;
 
-    // 3. Today & 7 Days Calculations
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const sevenDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
-    sevenDaysAgo.setHours(0, 0, 0, 0);
+    const tvDirectAll = lifetime
+      ? Number(lifetime.tvDirectAll) || 0
+      : tvEpisodeRows.reduce((sum, r) => sum + (Number(r.direct_downloads) || 0), 0);
+    const tvTgAll = lifetime
+      ? Number(lifetime.tvTgAll) || 0
+      : tvEpisodeRows.reduce((sum, r) => sum + (Number(r.telegram_downloads) || 0), 0);
+    const tvTotalAll = lifetime ? Number(lifetime.tvTotalAll) || 0 : tvDirectAll + tvTgAll;
 
-    let todayDirect = 0;
-    let todayTelegram = 0;
-    let weekDirect = 0;
-    let weekTelegram = 0;
+    // 3. Today, 7 Days, 14-Day Daily & 30-Day Hourly (exact server-side aggregates — no 1,000-row cap)
+    const todayDirect = Number(adminAnalytics?.today?.direct) || 0;
+    const todayTelegram = Number(adminAnalytics?.today?.telegram) || 0;
+    const todayTotal = Number(adminAnalytics?.today?.total) || 0;
+    const weekTotal = Number(adminAnalytics?.week?.total) || 0;
 
-    const dayBuckets = new Map<string, { direct: number; telegram: number }>();
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - i);
-      dayBuckets.set(d.toISOString().split("T")[0], { direct: 0, telegram: 0 });
-    }
+    const dailyChartData = (adminAnalytics?.dailyChartData ?? []).map((entry) => {
+      const [y, m, d] = entry.date.split("-").map(Number);
+      const localDate = y && m && d ? new Date(y, m - 1, d) : new Date(entry.date);
+      return {
+        date: localDate.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+        direct: Number(entry.direct) || 0,
+        telegram: Number(entry.telegram) || 0,
+        total: Number(entry.total) || 0,
+      };
+    });
 
-    const hourlyCounts = Array.from({ length: 24 }, (_, i) => ({
-      hour: `${String(i).padStart(2, "0")}:00`,
-      direct: 0,
-      telegram: 0,
-      total: 0,
-    }));
-
-    const itemTodayCounts = new Map<number, { direct: number; telegram: number }>();
-
-    for (const ev of events) {
-      const t = new Date(ev.downloaded_at);
-      const isTg = ev.variant === "telegram";
-      const h = t.getHours();
-
-      hourlyCounts[h].total += 1;
-      if (isTg) hourlyCounts[h].telegram += 1;
-      else hourlyCounts[h].direct += 1;
-
-      const dayKey = t.toISOString().split("T")[0];
-      if (dayBuckets.has(dayKey)) {
-        const b = dayBuckets.get(dayKey)!;
-        if (isTg) b.telegram += 1;
-        else b.direct += 1;
-      }
-
-      if (t >= sevenDaysAgo) {
-        if (isTg) weekTelegram += 1;
-        else weekDirect += 1;
-      }
-
-      if (t >= startOfToday) {
-        if (isTg) todayTelegram += 1;
-        else todayDirect += 1;
-
-        const current = itemTodayCounts.get(ev.subtitle_id) ?? { direct: 0, telegram: 0 };
-        if (isTg) current.telegram += 1;
-        else current.direct += 1;
-        itemTodayCounts.set(ev.subtitle_id, current);
-      }
-    }
-
-    const todayTotal = todayDirect + todayTelegram;
-    const weekTotal = weekDirect + weekTelegram;
-
-    const dailyChartData = Array.from(dayBuckets.entries()).map(([date, counts]) => ({
-      date: new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      direct: counts.direct,
-      telegram: counts.telegram,
-      total: counts.direct + counts.telegram,
+    const hourlyCounts = (adminAnalytics?.hourlyCounts ?? []).map((entry) => ({
+      hour: entry.hour,
+      direct: Number(entry.direct) || 0,
+      telegram: Number(entry.telegram) || 0,
+      total: Number(entry.total) || 0,
     }));
 
     const distributionData = [
@@ -1446,20 +1440,17 @@ function Dashboard() {
       }))
       .sort((a, b) => b.total - a.total);
 
-    // 8. Live Feed
-    const recentFeed = events.slice(0, 15).map((ev) => {
-      const match = allRows.find((r) => Number(r.id) === Number(ev.subtitle_id));
-      return {
-        id: `${ev.subtitle_id}-${ev.downloaded_at}`,
-        title: match?.title || `Subtitle #${ev.subtitle_id}`,
-        variant: ev.variant === "telegram" ? "telegram" : "direct",
-        time: new Date(ev.downloaded_at).toLocaleTimeString(undefined, {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        }),
-      };
-    });
+    // 8. Live Feed (from RPC)
+    const recentFeed = (adminAnalytics?.recentFeed ?? []).map((ev) => ({
+      id: `${ev.subtitle_id}-${ev.downloaded_at}`,
+      title: ev.title || `Subtitle #${ev.subtitle_id}`,
+      variant: ev.variant === "telegram" ? "telegram" : "direct",
+      time: new Date(ev.downloaded_at).toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
+    }));
 
     return {
       totalAllTime,
@@ -1468,12 +1459,13 @@ function Dashboard() {
       movieDirectAll,
       movieTgAll,
       movieTotalAll,
-      movieCount: movieRows.length,
+      movieCount: lifetime ? Number(lifetime.movieCount) || 0 : movieRows.length,
       tvDirectAll,
       tvTgAll,
       tvTotalAll,
-      tvEpisodeCount: tvEpisodeRows.length,
-      tvSeriesCount: seriesStats.length,
+      tvEpisodeCount: lifetime ? Number(lifetime.tvEpisodeCount) || 0 : tvEpisodeRows.length,
+      tvSeriesCount: lifetime ? Number(lifetime.tvSeriesCount) || 0 : seriesStats.length,
+      totalTitles: lifetime ? Number(lifetime.totalTitles) || 0 : allRows.length,
       todayTotal,
       todayDirect,
       todayTelegram,
@@ -1487,88 +1479,20 @@ function Dashboard() {
       genreStats,
       recentFeed,
     };
-  }, [activeTab, rows, downloadEvents, catalogCounts]);
+  }, [activeTab, rows, adminAnalytics, catalogCounts]);
 
-  // Rankings are based on individual download events rather than lifetime
-  // counters, so the selected period always reflects real recent activity.
+  // Period-based trending rankings computed server-side in Postgres (no 1,000-row cap).
   const trending = useMemo(() => {
-    if (activeTab !== "analytics") {
+    if (activeTab !== "analytics" || !adminAnalytics?.trending) {
       return { periodStart: new Date(), movies: [], episodes: [], series: [] };
     }
-    const allRows = rows ?? [];
-    const now = new Date();
-    const periodStart = new Date(now);
-    if (trendingPeriod === "today") {
-      periodStart.setHours(0, 0, 0, 0);
-    } else if (trendingPeriod === "week") {
-      periodStart.setDate(periodStart.getDate() - 6);
-      periodStart.setHours(0, 0, 0, 0);
-    } else {
-      periodStart.setDate(periodStart.getDate() - 29);
-      periodStart.setHours(0, 0, 0, 0);
-    }
-
-    const rowsById = new Map(allRows.map((row) => [String(row.id), row]));
-    const seriesByEpisodeId = new Map<string, { id: string | number; showName: string; episodesCount: number }>();
-    for (const item of buildGridItems(allRows as any)) {
-      if (item.kind !== "series") continue;
-      for (const episode of item.episodes) {
-        seriesByEpisodeId.set(String(episode.id), {
-          id: item.id,
-          showName: item.showName,
-          episodesCount: item.episodes.length,
-        });
-      }
-    }
-
-    type TrendCount = { direct: number; telegram: number };
-    const countsBySubtitle = new Map<string, TrendCount>();
-    for (const event of downloadEvents ?? []) {
-      const downloadedAt = new Date(event.downloaded_at);
-      if (Number.isNaN(downloadedAt.getTime()) || downloadedAt < periodStart || downloadedAt > now) continue;
-
-      const id = String(event.subtitle_id);
-      const counts = countsBySubtitle.get(id) ?? { direct: 0, telegram: 0 };
-      if (event.variant === "telegram") counts.telegram += 1;
-      else counts.direct += 1;
-      countsBySubtitle.set(id, counts);
-    }
-
-    const withTotal = <T extends TrendCount>(entry: T) => ({ ...entry, total: entry.direct + entry.telegram });
-    const movies = Array.from(countsBySubtitle.entries())
-      .map(([id, counts]) => {
-        const row = rowsById.get(id);
-        if (!row || row.season != null || row.episode != null) return null;
-        return withTotal({ id: row.id, title: row.title || `Movie #${id}`, ...counts });
-      })
-      .filter(Boolean)
-      .sort((a: any, b: any) => b.total - a.total);
-
-    const episodes = Array.from(countsBySubtitle.entries())
-      .map(([id, counts]) => {
-        const row = rowsById.get(id);
-        if (!row || (row.season == null && row.episode == null)) return null;
-        return withTotal({ id: row.id, title: row.title || `Episode #${id}`, season: row.season, episode: row.episode, ...counts });
-      })
-      .filter(Boolean)
-      .sort((a: any, b: any) => b.total - a.total);
-
-    const seriesCounts = new Map<string, TrendCount & { id: string | number; showName: string; episodesCount: number }>();
-    for (const [episodeId, counts] of countsBySubtitle) {
-      const series = seriesByEpisodeId.get(episodeId);
-      if (!series) continue;
-      const current = seriesCounts.get(String(series.id)) ?? { ...series, direct: 0, telegram: 0 };
-      current.direct += counts.direct;
-      current.telegram += counts.telegram;
-      seriesCounts.set(String(series.id), current);
-    }
-
-    const series = Array.from(seriesCounts.values())
-      .map(withTotal)
-      .sort((a, b) => b.total - a.total);
-
-    return { periodStart, movies, episodes, series };
-  }, [activeTab, downloadEvents, rows, trendingPeriod]);
+    return {
+      periodStart: new Date(adminAnalytics.trending.periodStart),
+      movies: adminAnalytics.trending.movies ?? [],
+      episodes: adminAnalytics.trending.episodes ?? [],
+      series: adminAnalytics.trending.series ?? [],
+    };
+  }, [activeTab, adminAnalytics]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -2721,7 +2645,7 @@ function Dashboard() {
                     <div className="text-muted-foreground text-xs font-semibold uppercase flex items-center gap-1.5">
                       <Subtitles className="w-3.5 h-3.5 text-cyan-400" /> Total Titles
                     </div>
-                    <p className="text-2xl font-black mt-2 text-foreground">{(rows ?? []).length.toLocaleString()}</p>
+                    <p className="text-2xl font-black mt-2 text-foreground">{analytics.totalTitles.toLocaleString()}</p>
                     <span className="text-[10px] text-muted-foreground">
                       {analytics.movieCount} Movies • {analytics.tvEpisodeCount} Eps
                     </span>
