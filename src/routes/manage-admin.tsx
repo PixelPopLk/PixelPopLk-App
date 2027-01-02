@@ -925,8 +925,9 @@ function Dashboard() {
     try {
       const siteUrl = "https://pixelpoplk.pages.dev";
       const isSeries = row.season != null && row.episode != null;
+      // TV episode posts should point to the parent series page, not an individual episode page.
       const downloadTargetUrl = isSeries && seriesSlug
-        ? `${siteUrl}/tv-series/${withSinhalaSubSuffix(seriesSlug)}${row.episode_code ? `/${row.episode_code}` : ""}`
+        ? `${siteUrl}/tv-series/${withSinhalaSubSuffix(seriesSlug)}`
         : row.slug
           ? `${siteUrl}/movies/${withSinhalaSubSuffix(row.slug)}`
           : `${siteUrl}/content/${row.id}`;
@@ -984,7 +985,7 @@ function Dashboard() {
           parse_mode: "HTML",
           reply_markup: {
             inline_keyboard: [[
-              { text: "Download", url: downloadTargetUrl, style: tgButtonColor },
+              { text: isSeries ? "View Series" : "Download", url: downloadTargetUrl, style: tgButtonColor },
             ]],
           },
         }),
